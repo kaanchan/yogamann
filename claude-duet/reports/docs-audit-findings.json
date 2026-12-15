@@ -1,0 +1,481 @@
+{
+ "repo": "kaanchan__yogamann",
+ "tracked_files": 149,
+ "opdocs": [
+  {
+   "file": "CLAUDE.md",
+   "lines": 11,
+   "last_commit": "2026-09-06"
+  },
+  {
+   "file": "README.md",
+   "lines": 305,
+   "last_commit": "2026-10-12"
+  },
+  {
+   "file": "docs/architecture-decisions.md",
+   "lines": 427,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/archive/v1-mediapipe-2025-07-20/README.md",
+   "lines": 40,
+   "last_commit": "2025-07-20"
+  },
+  {
+   "file": "docs/ideal-targets/README.md",
+   "lines": 36,
+   "last_commit": "2026-05-12"
+  },
+  {
+   "file": "docs/observations/pipeline-observations.md",
+   "lines": 73,
+   "last_commit": "2026-05-12"
+  },
+  {
+   "file": "docs/research/issue-29-vlm-pose-analysis/FINAL-synthesis.md",
+   "lines": 90,
+   "last_commit": "2026-05-12"
+  },
+  {
+   "file": "docs/research/issue-29-vlm-pose-analysis/chatgpt-deep-research.md",
+   "lines": 84,
+   "last_commit": "2026-05-12"
+  },
+  {
+   "file": "docs/research/issue-29-vlm-pose-analysis/claude-deep-search.md",
+   "lines": 109,
+   "last_commit": "2026-05-12"
+  },
+  {
+   "file": "docs/research/issue-29-vlm-pose-analysis/gemini-deep-research.md",
+   "lines": 85,
+   "last_commit": "2026-05-12"
+  },
+  {
+   "file": "docs/research/issue-32-transformers-version-pinning/PROMPT.md",
+   "lines": 266,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-32-transformers-version-pinning/SYNTHESIS.md",
+   "lines": 108,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-32-transformers-version-pinning/chatgpt-transformer-version-pinning-deep-research-report.md",
+   "lines": 177,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-32-transformers-version-pinning/mini-Pipeline-Transformers-Version-Pinning-deep-research-report.md",
+   "lines": 184,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-33-pose-pipeline-evaluation/PROMPT.md",
+   "lines": 64,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-33-pose-pipeline-evaluation/README.md",
+   "lines": 16,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-33-pose-pipeline-evaluation/SYNTHESIS.md",
+   "lines": 590,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-33-pose-pipeline-evaluation/chatgpt-deep-research-response.md",
+   "lines": 34,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-33-pose-pipeline-evaluation/gemini-deep-research-response.md",
+   "lines": 214,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-34-gpu-management/PROMPT.md",
+   "lines": 114,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-34-gpu-management/SYNTHESIS.md",
+   "lines": 121,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-34-gpu-management/chatgpt-gpu-stability-deep-research-report.md",
+   "lines": 85,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/research/issue-34-gpu-management/gemini-GPU-Stability-for-Long-Inference-deep-research-report.md",
+   "lines": 303,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/superpowers/plans/2026-05-11-fast-model-download.md",
+   "lines": 247,
+   "last_commit": "2026-05-11"
+  },
+  {
+   "file": "docs/superpowers/plans/2026-05-13-vlm-pose-analysis.md",
+   "lines": 1221,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/superpowers/plans/2026-05-15-gallery-missing-thumbnails.md",
+   "lines": 405,
+   "last_commit": "2026-05-17"
+  },
+  {
+   "file": "docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md",
+   "lines": 1002,
+   "last_commit": "2026-05-15"
+  },
+  {
+   "file": "docs/superpowers/specs/2026-05-11-fast-model-download-design.md",
+   "lines": 48,
+   "last_commit": "2026-05-11"
+  },
+  {
+   "file": "docs/superpowers/specs/2026-05-12-vlm-pose-analysis-design.md",
+   "lines": 239,
+   "last_commit": "2026-05-12"
+  },
+  {
+   "file": "docs/superpowers/specs/2026-05-15-gallery-missing-thumbnails-design.md",
+   "lines": 139,
+   "last_commit": "2026-05-17"
+  },
+  {
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "lines": 285,
+   "last_commit": "2026-05-16"
+  },
+  {
+   "file": "graphify-out/wiki/architecture-decisions.md",
+   "lines": 49,
+   "last_commit": "2026-05-19"
+  },
+  {
+   "file": "output/README.md",
+   "lines": 37,
+   "last_commit": "2026-05-12"
+  }
+ ],
+ "opdoc_count": 33,
+ "code_files": 52,
+ "env_in_code": 6,
+ "has_config": true,
+ "tests": 6,
+ "test_timing": true,
+ "last_commit": "2026-10-15",
+ "default_branch": "main",
+ "hardcoded_total": 12,
+ "findings": [
+  {
+   "kind": "todo-marker",
+   "severity": "low",
+   "file": "docs/research/issue-32-transformers-version-pinning/PROMPT.md",
+   "line": 229,
+   "text": "4. **The trade-off matrix in \u00a7Q4 is filled in completely** \u2014 no empty cells, no \"TBD\". If a cell is genuinely unknowable, say \"unknown \u2014 needs benchmark\" and explain why.",
+   "evidence": "unfinished marker in an operational doc",
+   "guess": false
+  },
+  {
+   "kind": "unknown-repo-ref",
+   "severity": "low",
+   "file": "docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md",
+   "line": 102,
+   "text": "kaanchan/projects",
+   "evidence": "no repo by that name is reachable now (renamed, deleted, or never existed)",
+   "guess": true
+  },
+  {
+   "kind": "unknown-repo-ref",
+   "severity": "low",
+   "file": "docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md",
+   "line": 580,
+   "text": "kaanchan/projects",
+   "evidence": "no repo by that name is reachable now (renamed, deleted, or never existed)",
+   "guess": true
+  },
+  {
+   "kind": "moved-path",
+   "severity": "medium",
+   "file": "docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md",
+   "line": 816,
+   "text": "../src/compare_vlm.py",
+   "evidence": "path not found; a file with that name is at src/compare_vlm.py",
+   "guess": false
+  },
+  {
+   "kind": "moved-path",
+   "severity": "medium",
+   "file": "docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md",
+   "line": 817,
+   "text": "../src/_batch_utils.py",
+   "evidence": "path not found; a file with that name is at src/_batch_utils.py",
+   "guess": false
+  },
+  {
+   "kind": "moved-path",
+   "severity": "medium",
+   "file": "docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md",
+   "line": 818,
+   "text": "../src/vlm_inference.py",
+   "evidence": "path not found; a file with that name is at src/vlm_inference.py",
+   "guess": false
+  },
+  {
+   "kind": "moved-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "line": 61,
+   "text": "profiles/vlm/vlm.yml",
+   "evidence": "path not found; a file with that name is at profiles/vlm.yml",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/archive/v1-mediapipe-2025-07-20/README.md",
+   "line": 10,
+   "text": "stabilityai/stable-diffusion-xl-base-1.0",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/archive/v1-mediapipe-2025-07-20/README.md",
+   "line": 11,
+   "text": "xinsir/controlnet-openpose-sdxl-1.0",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/research/issue-32-transformers-version-pinning/PROMPT.md",
+   "line": 70,
+   "text": "transformers/quantizers/base.py",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md",
+   "line": 24,
+   "text": "tests/test_vlm_helpers.py",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-11-fast-model-download-design.md",
+   "line": 11,
+   "text": "xinsir/controlnet-openpose-sdxl-1.0",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-11-fast-model-download-design.md",
+   "line": 12,
+   "text": "stabilityai/stable-diffusion-xl-base-1.0",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "line": 138,
+   "text": "profiles/vlm/default.yml",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "line": 150,
+   "text": "profiles/vlm/strict-v2.yml",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "line": 165,
+   "text": "profiles/vlm/vlm.schema.json",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "line": 170,
+   "text": "profiles/vlm/profile.schema.json",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "line": 267,
+   "text": "tests/test_profile_loader.py",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "broken-path",
+   "severity": "medium",
+   "file": "docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md",
+   "line": 270,
+   "text": "tests/test_compare_vlm.py",
+   "evidence": "no file or folder with that path in the tracked tree at HEAD (and not a gitignored local file)",
+   "guess": false
+  },
+  {
+   "kind": "undocumented-env",
+   "severity": "medium",
+   "file": "docs/archive/v1-mediapipe-2025-07-20/src/make_mannequin.py",
+   "line": 31,
+   "text": "RECREATE_MASK",
+   "evidence": "read by code, not named in any operational doc",
+   "guess": false
+  },
+  {
+   "kind": "undocumented-env",
+   "severity": "medium",
+   "file": "make.ps1",
+   "line": 10,
+   "text": "YOGAMANN_LOG_LEVEL",
+   "evidence": "read by code, not named in any operational doc",
+   "guess": false
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "make.ps1",
+   "line": 4,
+   "text": "[string]$OutputRoot = \"D:\\Temp\\yogamann-output\"",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/batch.ps1",
+   "line": 4,
+   "text": "[string]$Source     = \"D:\\Temp\\yogamann-data\\Yoga Deck - Kaushalam Ways\",",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/batch.ps1",
+   "line": 10,
+   "text": "[string]$SourceRoot = \"D:\\Temp\\yogamann-data\\Yoga Deck - Kaushalam Ways\",",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/batch.ps1",
+   "line": 13,
+   "text": "[string]$OutputRoot = \"D:\\Temp\\yogamann-output\",",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/multi-batch.ps1",
+   "line": 10,
+   "text": "[string]$OutputRoot      = \"D:\\Temp\\yogamann-output\",",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/multi-batch.ps1",
+   "line": 22,
+   "text": "Source     = \"D:\\Temp\\yogamann-data\\Yoga Deck - Kaushalam Ways\\Asanas\"",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/multi-batch.ps1",
+   "line": 23,
+   "text": "SourceRoot = \"D:\\Temp\\yogamann-data\\Yoga Deck - Kaushalam Ways\"",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/multi-batch.ps1",
+   "line": 26,
+   "text": "Source     = \"D:\\Temp\\yogamann-data\\Yoga Deck - Kaushalam Ways\\Pranayama\"",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "scripts/multi-batch.ps1",
+   "line": 27,
+   "text": "SourceRoot = \"D:\\Temp\\yogamann-data\\Yoga Deck - Kaushalam Ways\"",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "src/analyze.py",
+   "line": 88,
+   "text": "parser.add_argument(\"--output-root\", default=r\"D:\\Temp\\yogamann-output\")",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "src/compare_vlm.py",
+   "line": 388,
+   "text": "parser.add_argument(\"--output-root\", default=r\"D:\\Temp\\yogamann-output\")",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  },
+  {
+   "kind": "hardcoded-setting",
+   "severity": "medium",
+   "file": "src/download_models.py",
+   "line": 101,
+   "text": "cache_dir = os.environ.get(\"HF_HUB_CACHE\", r\"D:\\models\\hub\")",
+   "evidence": "repo has config files but this value is a literal in code (KA standard: everything from config)",
+   "guess": true
+  }
+ ],
+ "ignored_local_refs": 0,
+ "seconds": 0.2
+}
