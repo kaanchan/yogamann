@@ -1,0 +1,150 @@
+path,class,confidence,reason,size,last_commit,commits,named_by
+.claude/pm/CLAIMS.jsonl,supporting,medium,lives in a supporting folder,319,2026-10-12,1,0
+.claude/pm/PENDING-TASK.md,supporting,medium,lives in a supporting folder,363,2026-10-12,26,10
+.claude/pm/PROGRESS.md,supporting,medium,lives in a supporting folder,23035,2026-10-12,22,4
+.claude/pm/TODO.md,supporting,medium,lives in a supporting folder,2372,2026-05-15,6,5
+.claude/settings.json,supporting,medium,lives in a supporting folder,814,2026-07-16,3,5
+.claude/tmp/.gitkeep,supporting,medium,lives in a supporting folder,0,2026-05-11,1,1
+.gitignore,final,high,"entry point, manifest or root config",603,2026-05-19,6,1
+.graphifyignore,final,medium,named by 1 other file(s),457,2026-05-19,1,1
+CLAUDE.md,final,high,"entry point, manifest or root config",860,2026-09-06,3,2
+Makefile,final,high,"entry point, manifest or root config",1687,2026-05-12,4,1
+README.md,final,high,"entry point, manifest or root config",11677,2026-10-12,8,10
+docs/architecture-decisions.md,supporting,medium,lives in a supporting folder,23723,2026-05-15,4,20
+docs/archive/v1-mediapipe-2025-07-20/README.md,final,high,"entry point, manifest or root config",1919,2025-07-20,1,10
+docs/archive/v1-mediapipe-2025-07-20/environment.yml,supporting,medium,lives in a supporting folder,2505,2025-07-20,1,3
+docs/archive/v1-mediapipe-2025-07-20/profiles/yoga_asana.yml,supporting,medium,lives in a supporting folder,446,2025-07-20,1,9
+docs/archive/v1-mediapipe-2025-07-20/src/create_contact_sheet.py,supporting,medium,lives in a supporting folder,3491,2025-07-20,1,12
+docs/archive/v1-mediapipe-2025-07-20/src/extract_pose.py,supporting,medium,lives in a supporting folder,3794,2025-07-20,1,12
+docs/archive/v1-mediapipe-2025-07-20/src/make_mannequin.py,supporting,medium,lives in a supporting folder,6305,2025-07-20,1,18
+docs/archive/v1-mediapipe-2025-07-20/src/sd_make.py,supporting,medium,lives in a supporting folder,3629,2025-07-20,1,15
+docs/ideal-targets/README.md,final,high,"entry point, manifest or root config",1586,2026-05-12,1,10
+docs/ideal-targets/standard-wooden-mannequin-01.avif,supporting,medium,lives in a supporting folder,16905,2026-05-12,1,1
+docs/ideal-targets/standard-wooden-mannequin-02.jpg,supporting,medium,lives in a supporting folder,2319127,2026-05-12,1,6
+docs/ideal-targets/wooden-mannequin-cell-drawing-01.jpg,supporting,medium,lives in a supporting folder,45342,2026-05-12,1,6
+docs/observations/observations.json,supporting,medium,lives in a supporting folder,1981,2026-05-12,1,9
+docs/observations/pipeline-observations.md,supporting,medium,lives in a supporting folder,3212,2026-05-12,1,7
+docs/reference-outputs/batch-feature/yoga-pose-sample-1.png,supporting,medium,lives in a supporting folder,434534,2026-05-12,1,2
+docs/reference-outputs/v1-baseline/yoga-pose-sample-1-1-comparison_2.png,supporting,medium,lives in a supporting folder,1046097,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-1-1-comparison_4.png,supporting,medium,lives in a supporting folder,334343,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-1-comparison_2.png,supporting,medium,lives in a supporting folder,1046097,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-1-comparison_4.png,supporting,medium,lives in a supporting folder,334343,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-1-controlnet.png,supporting,medium,lives in a supporting folder,3904,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-1-mannequin-1.png,supporting,medium,lives in a supporting folder,568223,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-1-mannequin.png,supporting,medium,lives in a supporting folder,568276,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-3-comparison_2.png,supporting,medium,lives in a supporting folder; large file (5 MB): resource-vault candidate (mooladhara#1085),5016811,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-3-comparison_4.png,supporting,medium,lives in a supporting folder,1403250,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-3-controlnet.png,supporting,medium,lives in a supporting folder,3481,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-3-mannequin.png,supporting,medium,lives in a supporting folder,3292147,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-4-comparison_2.png,supporting,medium,lives in a supporting folder,1990551,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-4-comparison_4.png,supporting,medium,lives in a supporting folder,638730,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-4-controlnet.png,supporting,medium,lives in a supporting folder,3947,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-4-mannequin.png,supporting,medium,lives in a supporting folder,1137008,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-5-comparison_2.png,supporting,medium,lives in a supporting folder,968726,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-5-comparison_4.png,supporting,medium,lives in a supporting folder,312061,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-5-controlnet.png,supporting,medium,lives in a supporting folder,3785,2026-05-12,1,1
+docs/reference-outputs/v1-baseline/yoga-pose-sample-5-mannequin.png,supporting,medium,lives in a supporting folder,583249,2026-05-12,1,1
+docs/research/issue-29-vlm-pose-analysis/FINAL-synthesis.md,supporting,medium,lives in a supporting folder,14787,2026-05-12,1,7
+docs/research/issue-29-vlm-pose-analysis/chatgpt-deep-research.md,supporting,medium,lives in a supporting folder,8908,2026-05-12,1,2
+docs/research/issue-29-vlm-pose-analysis/claude-deep-search.md,supporting,medium,lives in a supporting folder,5595,2026-05-12,1,1
+docs/research/issue-29-vlm-pose-analysis/gemini-deep-research.md,supporting,medium,lives in a supporting folder,4359,2026-05-12,1,2
+docs/research/issue-32-transformers-version-pinning/PROMPT.md,supporting,medium,lives in a supporting folder,21934,2026-05-15,2,7
+docs/research/issue-32-transformers-version-pinning/SYNTHESIS.md,supporting,medium,lives in a supporting folder,4944,2026-05-15,1,10
+docs/research/issue-32-transformers-version-pinning/chatgpt-transformer-version-pinning-deep-research-report.md,supporting,medium,lives in a supporting folder,14733,2026-05-15,1,2
+docs/research/issue-32-transformers-version-pinning/mini-Pipeline-Transformers-Version-Pinning-deep-research-report.md,supporting,medium,lives in a supporting folder,22126,2026-05-15,1,2
+docs/research/issue-33-pose-pipeline-evaluation/PROMPT.md,supporting,medium,lives in a supporting folder,5466,2026-05-15,1,7
+docs/research/issue-33-pose-pipeline-evaluation/README.md,final,high,"entry point, manifest or root config",877,2026-05-15,1,10
+docs/research/issue-33-pose-pipeline-evaluation/SYNTHESIS.md,supporting,medium,lives in a supporting folder,9887,2026-05-15,1,10
+docs/research/issue-33-pose-pipeline-evaluation/chatgpt-deep-research-response.md,supporting,medium,lives in a supporting folder,11666,2026-05-15,1,6
+docs/research/issue-33-pose-pipeline-evaluation/gemini-deep-research-response.md,supporting,medium,lives in a supporting folder,50122,2026-05-15,1,1
+docs/research/issue-34-gpu-management/PROMPT.md,supporting,medium,lives in a supporting folder,5580,2026-05-15,1,7
+docs/research/issue-34-gpu-management/SYNTHESIS.md,supporting,medium,lives in a supporting folder,8007,2026-05-15,2,10
+docs/research/issue-34-gpu-management/chatgpt-gpu-stability-deep-research-report.md,supporting,medium,lives in a supporting folder,7229,2026-05-15,1,5
+docs/research/issue-34-gpu-management/gemini-GPU-Stability-for-Long-Inference-deep-research-report.md,supporting,medium,lives in a supporting folder,31717,2026-05-15,1,5
+docs/superpowers/plans/2026-05-11-fast-model-download.md,supporting,medium,lives in a supporting folder,7246,2026-05-11,1,6
+docs/superpowers/plans/2026-05-13-vlm-pose-analysis.md,supporting,medium,lives in a supporting folder,41417,2026-05-15,1,5
+docs/superpowers/plans/2026-05-15-gallery-missing-thumbnails.md,supporting,medium,lives in a supporting folder,13642,2026-05-17,1,6
+docs/superpowers/plans/2026-05-15-vlm-batch-orchestration.md,supporting,medium,lives in a supporting folder,39279,2026-05-15,1,6
+docs/superpowers/specs/2026-05-11-fast-model-download-design.md,supporting,medium,lives in a supporting folder,1828,2026-05-11,1,7
+docs/superpowers/specs/2026-05-12-vlm-pose-analysis-design.md,supporting,medium,lives in a supporting folder,8893,2026-05-12,1,7
+docs/superpowers/specs/2026-05-15-gallery-missing-thumbnails-design.md,supporting,medium,lives in a supporting folder,5002,2026-05-17,1,6
+docs/superpowers/specs/2026-05-16-vlm-profile-system-design.md,supporting,medium,lives in a supporting folder,13067,2026-05-16,1,6
+graphify-out/GRAPH_REPORT.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",14549,2026-05-19,1,2
+graphify-out/GRAPH_TREE.html,supporting,medium,"generated output committed to git; keep the generator, consider untracking",47346,2026-05-19,1,1
+graphify-out/book.toml,supporting,medium,"generated output committed to git; keep the generator, consider untracking",258,2026-05-19,1,1
+graphify-out/graph.html,supporting,medium,"generated output committed to git; keep the generator, consider untracking",298982,2026-05-19,1,1
+graphify-out/graph.json,supporting,medium,"generated output committed to git; keep the generator, consider untracking",296694,2026-05-19,1,2
+graphify-out/manifest.json,supporting,medium,"generated output committed to git; keep the generator, consider untracking",27848,2026-05-19,1,0
+graphify-out/mkdocs.yml,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1901,2026-05-19,1,1
+graphify-out/wiki/SUMMARY.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1259,2026-05-19,1,1
+graphify-out/wiki/_sidebar.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1274,2026-05-19,1,2
+graphify-out/wiki/architecture-decisions.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2973,2026-05-19,1,19
+graphify-out/wiki/batch-lock.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1754,2026-05-19,1,5
+graphify-out/wiki/batch-orchestration.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2697,2026-05-19,1,14
+graphify-out/wiki/batch-runner-script.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1279,2026-05-19,1,4
+graphify-out/wiki/batch-utilities.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1421,2026-05-19,1,6
+graphify-out/wiki/contact-sheet-builder.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1739,2026-05-19,1,6
+graphify-out/wiki/controlnet-strength-sweep.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1258,2026-05-19,1,5
+graphify-out/wiki/database-queries.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2395,2026-05-19,1,9
+graphify-out/wiki/db-thumbnail-fixtures.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2327,2026-05-19,1,7
+graphify-out/wiki/fast-model-download.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1177,2026-05-19,1,4
+graphify-out/wiki/gallery-thumbnails-fix.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1311,2026-05-19,1,5
+graphify-out/wiki/gpu-stability.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2761,2026-05-19,1,6
+graphify-out/wiki/index.html,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1058,2026-05-19,1,14
+graphify-out/wiki/index.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",6582,2026-05-19,1,5
+graphify-out/wiki/mannequin-generator.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1818,2026-05-19,1,6
+graphify-out/wiki/pose-estimator-alternatives.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2481,2026-05-19,1,5
+graphify-out/wiki/pose-pipeline-research.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2586,2026-05-19,1,11
+graphify-out/wiki/progress-monitor.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1370,2026-05-19,1,4
+graphify-out/wiki/review-gallery-ui.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1620,2026-05-19,1,9
+graphify-out/wiki/rtx5080-diagnostics.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",809,2026-05-19,1,4
+graphify-out/wiki/single-run-analyzer.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1320,2026-05-19,1,7
+graphify-out/wiki/static-gallery-builder.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1333,2026-05-19,1,4
+graphify-out/wiki/vlm-inference-core.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",3273,2026-05-19,1,10
+graphify-out/wiki/vlm-model-registry.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",2716,2026-05-19,1,8
+graphify-out/wiki/windows-job-objects.md,supporting,medium,"generated output committed to git; keep the generator, consider untracking",1558,2026-05-19,1,4
+graphify-out/yogamann-callflow.html,supporting,medium,"generated output committed to git; keep the generator, consider untracking",231901,2026-05-19,1,1
+input/reference/yoga-pose-sample-1.webp,final,medium,named by 2 other file(s),57472,2026-05-11,1,2
+input/reference/yoga-pose-sample-2.avif,supporting,low,content nothing names; could be a finished deliverable or a leftover (guess),21507,2026-05-11,1,0
+input/reference/yoga-pose-sample-3.webp,final,medium,named by 1 other file(s),1069428,2026-05-11,1,1
+input/reference/yoga-pose-sample-4.jpg,final,medium,named by 6 other file(s),108533,2026-05-11,1,6
+input/reference/yoga-pose-sample-5.webp,final,medium,named by 2 other file(s),49716,2026-05-11,1,2
+make.ps1,final,medium,named by 20 other file(s),5282,2026-05-15,10,20
+output/README.md,final,high,"entry point, manifest or root config",1357,2026-05-12,1,10
+profiles/vlm.yml,final,medium,named by 20 other file(s),12963,2026-05-19,13,20
+profiles/yoga_asana.yml,final,medium,named by 9 other file(s),794,2026-05-12,4,9
+profiles/yoga_asana_batch_1.yml,final,medium,named by 6 other file(s),600,2026-05-11,2,6
+profiles/yoga_asana_batch_2.yml,final,medium,named by 7 other file(s),479,2026-05-11,2,7
+profiles/yoga_asana_cs_sweep.yml,final,medium,named by 9 other file(s),779,2026-05-11,1,9
+profiles/yoga_asana_strong.yml,final,medium,named by 8 other file(s),629,2026-05-11,1,8
+profiles/yoga_asana_v1_archival.yml,final,medium,named by 9 other file(s),4498,2026-05-12,1,9
+pyproject.toml,final,high,"entry point, manifest or root config",1478,2026-05-15,8,8
+requirements.txt,final,high,"entry point, manifest or root config",1021,2026-05-15,4,12
+scripts/batch.ps1,supporting,medium,lives in a supporting folder,13439,2026-05-12,1,51
+scripts/monitor.ps1,supporting,medium,lives in a supporting folder,8519,2026-05-12,1,20
+scripts/multi-batch.ps1,supporting,medium,lives in a supporting folder,5729,2026-05-12,1,8
+src/_batch_utils.py,final,medium,lives in a product or content folder,1629,2026-05-15,1,13
+src/analyze.py,final,medium,lives in a product or content folder,4272,2026-05-15,2,17
+src/batch_lock.py,final,medium,lives in a product or content folder,3631,2026-05-15,1,10
+src/compare_vlm.py,final,medium,lives in a product or content folder,27123,2026-05-19,10,26
+src/create_contact_sheet.py,final,medium,lives in a product or content folder,2664,2026-05-11,3,12
+src/db.py,final,medium,lives in a product or content folder,26638,2026-05-16,7,20
+src/diagnostics/rtx5080-test.py,final,medium,lives in a product or content folder,5774,2026-05-11,2,7
+src/download_models.py,final,medium,lives in a product or content folder,3245,2026-05-15,5,11
+src/dwpose_onnx.py,final,medium,lives in a product or content folder,4081,2026-05-11,2,10
+src/extract_pose.py,final,medium,lives in a product or content folder,2160,2026-05-11,4,12
+src/gallery.py,final,medium,lives in a product or content folder,55671,2026-05-16,4,37
+src/gpu_monitor.py,final,medium,lives in a product or content folder,3888,2026-05-15,1,10
+src/make_gallery.py,final,medium,lives in a product or content folder,4964,2026-05-12,3,12
+src/make_mannequin.py,final,medium,lives in a product or content folder,7786,2026-05-11,8,18
+src/pose_oks.py,final,medium,lives in a product or content folder,1893,2026-10-12,1,3
+src/sd_make.py,final,medium,lives in a product or content folder,11132,2026-05-19,15,15
+src/vlm_inference.py,final,medium,lives in a product or content folder,29889,2026-05-19,14,20
+src/win_job.py,final,medium,lives in a product or content folder,3837,2026-05-15,1,9
+tests/conftest.py,supporting,medium,lives in a supporting folder,99,2026-05-15,1,6
+tests/test_batch_utils.py,supporting,medium,lives in a supporting folder,1054,2026-05-15,1,7
+tests/test_db_thumbnail.py,supporting,medium,lives in a supporting folder,2566,2026-05-15,1,8
+tests/test_db_vlm.py,supporting,medium,lives in a supporting folder,3061,2026-05-15,1,10
+tests/test_pose_oks.py,supporting,medium,lives in a supporting folder,1750,2026-10-12,1,1
+tests/test_vlm_inference.py,supporting,medium,lives in a supporting folder,14026,2026-05-19,3,6
+uv.lock,final,medium,named by 1 other file(s),127055,2026-05-15,2,1
