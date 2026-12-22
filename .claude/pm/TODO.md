@@ -17,6 +17,12 @@
 
 | # | Title | Commit |
 |---|-------|--------|
+| #41 | sd_make.py dtype mismatch on RTX 5080 | 3074ca9 |
+| #40 | Molmo prompt compliance | 95251cd |
+| #39 | semantic knowledge graph + wiki | 4bb5630 |
+| #38 | MiniCPM-V JSON compliance | 7613242 |
+| #37 | tighten VLM body-part checklist | 5737f07 |
+| #35 | batched GPU inference for VLM annotation | a066eee |
 | #36 | bug: gallery no images for runs 957-981 | f3ab374 |
 | #33 | research: alternative pose analyzers and renderers | — |
 | #32 | tech-debt: pin transformers version | — |

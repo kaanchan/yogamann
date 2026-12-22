@@ -134,7 +134,7 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 
 ## scripts/multi-batch.ps1 — unattended overnight batch queue
 
-`scripts/multi-batch.ps1` queues multiple `scripts/batch.ps1` runs and ingests results automatically when done. Edit the `$batches` array in the script to define your folder queue, then start it before you sleep.
+`scripts/multi-batch.ps1` queues multiple `scripts/batch.ps1` runs (ingest them afterwards, see below). Edit the `$batches` array in the script to define your folder queue, then start it before you sleep.
 
 ```powershell
 .\scripts\multi-batch.ps1 [-OutputRoot <path>] [-PipelineProfile <name>] [-LogLevel <level>]
@@ -174,9 +174,10 @@ Sample commands:
 .\scripts\multi-batch.ps1 -Limit 10 -Monitor     # cap at 10 images per folder set (testing)
 ```
 
-After all batches complete, `scripts/multi-batch.ps1` automatically runs ingest. Review results with:
+> **Known mismatch (code, not yet fixed):** the script tries to ingest when all batches finish, but it looks for `scripts/make.ps1`, which does not exist (`make.ps1` is in the repo root). Ingest yourself, then review:
 
 ```powershell
+.\make.ps1 -Target ingest
 .\make.ps1 -Target review
 ```
 

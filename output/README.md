@@ -13,8 +13,8 @@ It is **gitignored** (except this README) — nothing here is committed to the r
 | File pattern | Written by | Represents |
 |---|---|---|
 | `*.png` | `src/make_mannequin.py` | Mannequin renders, pose masks, contact sheets for local test runs |
-| `*.metrics.json` | `src/make_mannequin.py` | Per-render metadata (seed, steps, profile, timing) |
-| `*-controlnet.json` | `src/make_mannequin.py` | Provenance sidecar (keypoint list may be empty) |
+| `*.metrics.json` | `src/sd_make.py` | Per-render metadata (seed, steps, profile, timing) |
+| `*-controlnet.json` | `src/sd_make.py` | Provenance sidecar (keypoint list may be empty) |
 | `index.html` | `src/make_gallery.py` | Browser gallery built from the PNGs in this directory |
 
 ## How it is populated
@@ -36,5 +36,5 @@ python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yo
 
 - For full library batch runs, output goes to `D:\Temp\yogamann-output` (set via
   `-OutputRoot` in `scripts/batch.ps1`) — not this directory.
-- The `output/` directory is created automatically on first run if it doesn't exist.
+- `--output-dir output` creates the directory if it doesn't exist.
 - Contents can be safely deleted at any time; re-run the pipeline to regenerate.
