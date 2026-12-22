@@ -19,7 +19,7 @@ It is **gitignored** (except this README) — nothing here is committed to the r
 
 ## How it is populated
 
-**Single test run** (via `make.ps1` or `make`):
+**Single test run**:
 ```powershell
 python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yoga_asana --output-dir output
 ```
