@@ -35,7 +35,7 @@ $batches = @(
 # ───────────────────────────────────────────────────────────────────────────────
 
 $BatchScript = Join-Path $PSScriptRoot "batch.ps1"
-$MakeScript  = Join-Path $PSScriptRoot "make.ps1"
+$MakeScript  = Join-Path (Split-Path $PSScriptRoot -Parent) "make.ps1"
 
 Write-Host ""
 Write-Host "╔══════════════════════════════════════════════════════╗" -ForegroundColor Magenta
