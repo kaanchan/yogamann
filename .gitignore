@@ -10,6 +10,7 @@ __pycache__/
 BACKUPS/
 
 # Generated output images (too large for git)
+out/
 output/
 !output/README.md
 
