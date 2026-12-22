@@ -249,6 +249,7 @@ The gallery reads from `{OutputRoot}\yogamann.db`. Run `.\make.ps1 -Target inges
     {stem}--v1-comparison_2.png       vertical stack  (original / mannequin)
     {stem}--v1-comparison_4.png       2×2 grid        (original / controlnet / mannequin / depth)
     {stem}-controlnet.png             OpenPose skeleton used as control image
+    {stem}-controlnet.dwpose.png      second pose picture from src/extract_pose.py (not used for the render)
     {stem}-controlnet.json            provenance sidecar (keypoint list is currently always empty)
     {stem}--v1.metrics.json           per-run metrics (seed, steps, timing, cond_scale, …)
   yogamann.db                         SQLite review database (all runs + ratings)
