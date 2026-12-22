@@ -1,10 +1,11 @@
 # Issue #33 — Pose pipeline evaluation research
 
-Drop the two deep-research reports (and any supporting material) here. Suggested filenames matching the `issue-29-vlm-pose-analysis/` convention:
+Research is complete and #33 is closed. Files here:
 
-- `chatgpt-deep-research.md` (or whichever model produced report 1)
-- `gemini-deep-research.md` (or whichever model produced report 2)
-- `FINAL-synthesis.md` — to be written after both reports are reviewed
+- `PROMPT.md`
+- `chatgpt-deep-research-response.md`
+- `gemini-deep-research-response.md`
+- `SYNTHESIS.md`
 
 The original prompt was titled **"Pose analyzer and pose render evaluation for yoga pose alignment pipeline"** and covered:
 
@@ -12,5 +13,3 @@ The original prompt was titled **"Pose analyzer and pose render evaluation for y
 2. Alternative **pose renderers** beyond SDXL + ControlNet OpenPose
 
 Focus areas: yoga-pose accuracy (non-standard / occluded / inverted), local-only deployment, open-weight licensing.
-
-Synthesis work is deferred until after #32 (transformers pinning) and #29 (VLM pipeline) stabilize.

@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-22 — Docs reconciled with the repo (kaanchan/mooladhara#1415 T1)
+
+- README, output/README, two docs folder READMEs and TODO.md now match main. Docs only.
+- Code bugs found, not fixed: make.ps1 and Makefile use old sample paths; make_mannequin.py writes `out/` but make_gallery.py reads `output/`.
+- #14 fix (98d9b6b) is still only on `swarm/20260907-14`.
+
 ## 2026-05-19 — Semantic knowledge graph + wiki (#39)
 
 - Ran full graphify semantic build: 370 nodes, 536 edges, 36 named communities
