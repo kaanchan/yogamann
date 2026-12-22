@@ -1,6 +1,6 @@
 # PROGRESS
 
-## 2026-12-22 — Docs reconciled with the repo (kaanchan/mooladhara#1415 T1)
+## 2026-12-22 — Docs reconciled with the repo (overnight unit T1)
 
 - README, output/README, two docs folder READMEs and TODO.md now match main. Docs only.
 - Code bugs found, not fixed: make.ps1 and Makefile use old sample paths; make_mannequin.py writes `out/` but make_gallery.py reads `output/`.
