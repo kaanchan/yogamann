@@ -12,9 +12,9 @@ It is **gitignored** (except this README) — nothing here is committed to the r
 
 | File pattern | Written by | Represents |
 |---|---|---|
-| `*.png` | `src/make_mannequin.py` | Mannequin renders, pose masks, contact sheets for local test runs |
+| `*.png` | `src/sd_make.py`, `src/create_contact_sheet.py` | Mannequin renders, pose masks, contact sheets for local test runs |
 | `*.metrics.json` | `src/sd_make.py` | Per-render metadata (seed, steps, profile, timing) |
-| `*-controlnet.json` | `src/sd_make.py` | Provenance sidecar (keypoint list may be empty) |
+| `*-controlnet.json` | `src/sd_make.py` | Provenance sidecar (keypoint list is currently always empty) |
 | `index.html` | `src/make_gallery.py` | Browser gallery built from the PNGs in this directory |
 
 ## How it is populated

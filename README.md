@@ -22,7 +22,7 @@ uv sync                      # creates .venv from pyproject.toml (torch nightly 
 .venv\Scripts\Activate.ps1
 ```
 
-`requirements.txt` is a legacy fallback for machines without uv: it pulls cu128 wheels and does not list `streamlit`, which the review gallery needs.
+`requirements.txt` is out of date and is not a working fallback. It lacks `streamlit`, `rtmlib`, `psutil`, `matplotlib`, `bitsandbytes` and `hf-transfer`, so an install from it cannot generate images. Use `uv sync`.
 
 Download model weights once (≈10 GB, cached in `~/.cache/huggingface/`):
 
@@ -75,7 +75,7 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 ```powershell
 .\make.ps1                             # quick smoke test, INFO logging (see known mismatch above)
 .\make.ps1 -LogLevel DEBUG             # verbose — shows VRAM and timing per step
-.\make.ps1 -Target test-all            # all reference images
+.\make.ps1 -Target test-all            # all reference images; finds none today (see known mismatch above)
 .\make.ps1 -Target ingest              # import new outputs into DB
 .\make.ps1 -Target review              # open browser review UI
 .\make.ps1 -Target review -OutputRoot D:\Temp\yogamann-output
@@ -249,7 +249,7 @@ The gallery reads from `{OutputRoot}\yogamann.db`. Run `.\make.ps1 -Target inges
     {stem}--v1-comparison_2.png       vertical stack  (original / mannequin)
     {stem}--v1-comparison_4.png       2×2 grid        (original / controlnet / mannequin / depth)
     {stem}-controlnet.png             OpenPose skeleton used as control image
-    {stem}-controlnet.json            provenance sidecar (keypoint list may be empty)
+    {stem}-controlnet.json            provenance sidecar (keypoint list is currently always empty)
     {stem}--v1.metrics.json           per-run metrics (seed, steps, timing, cond_scale, …)
   yogamann.db                         SQLite review database (all runs + ratings)
 ```

@@ -1,6 +1,6 @@
 # TODO
 
-## Open Issues
+## Open Issues (as of 2026-12-22)
 
 | # | Title | Priority |
 |---|-------|----------|
