@@ -1,5 +1,6 @@
 # PENDING TASK
 
-_(no active task)_
+**Active:** docs reconcile (kaanchan/mooladhara#1415 unit T1), branch `night/1415-T1`, worktree `.claude/worktrees/1415-T1`.
+Resume: README.md, output/README.md, docs/ folder READMEs, .claude/pm/TODO.md; docs only, then open a PR to main.
 
-**Resume pointer (2026-10-12):** branch `swarm/20261012-wave` (unmerged, worktree `.claude/worktrees/wave-20261012`) holds `src/pose_oks.py` (861adcd, #16). Next for #16: re-estimate keypoints from a generated image and score against the source pose with `oks()`; then #18 baseline set. Start at README.md ("Start here" line).
+**Next product work:** `src/pose_oks.py` (#16) reached main through PR #43. Next for #16: re-estimate keypoints from a generated image and score against the source pose with `oks()`; then #18 baseline set. Start at README.md ("Start here" line).
