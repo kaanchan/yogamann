@@ -5,7 +5,7 @@ param(
 )
 
 $Python  = ".\.venv\Scripts\python.exe"
-$Sample  = "input\yoga-pose-sample-4.jpg"
+$Sample  = "input\reference\yoga-pose-sample-4.jpg"
 $PipelineProfile = "yoga_asana"
 $env:YOGAMANN_LOG_LEVEL = $LogLevel
 
@@ -42,7 +42,7 @@ switch ($Target) {
     "test-all" {
         $env:HF_HUB_OFFLINE = "1"
         Invoke-Step "Generate mannequins: all input images" {
-            & $Python src/make_mannequin.py --folder input --profile $PipelineProfile --log-level $LogLevel
+            & $Python src/make_mannequin.py --folder input/reference --profile $PipelineProfile --log-level $LogLevel
         }
         Invoke-Step "Build gallery" { & $Python src/make_gallery.py }
         Start-Process "output\index.html"
