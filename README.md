@@ -57,6 +57,7 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 | `test-all` | Generate mannequins for all `input/reference/` images → open HTML gallery |
 | `diag` | Hardware + import diagnostics (GPU, CUDA, model availability) |
 | `gallery` | Regenerate `output/index.html` from existing outputs → open browser |
+| `eval` | Score each render in `output/` against the pose in its source photo → show the scores in the HTML gallery |
 | `open` | Open existing `output/index.html` without regenerating |
 | `ingest` | Import all `.metrics.json` files in `OutputRoot` into `yogamann.db` |
 | `review` | Launch the Streamlit review gallery (reads `yogamann.db`) |
@@ -295,6 +296,17 @@ python src/sd_make.py photo.jpg mask.png output.png \
 ```
 
 `sd_make.py` loads the model once and processes all worklist tasks in sequence — this is why `make_mannequin.py` passes the entire batch as a single subprocess call.
+
+### eval_pose.py — pose match score
+
+```bash
+python src/eval_pose.py                  # scores every render in output/
+python src/make_gallery.py               # shows the scores on the cards
+```
+
+Detects the pose in the source photo and in the render and compares them with OKS (0 = no match, 1 = same pose), overall and for head, arms and legs. Runs on the CPU. Results go into each `.metrics.json` (`pose_match`) and `output/eval-report.json`.
+
+A mannequin has no face, so the detector often mixes up its left and right. The score uses the better reading for each body part and lists the swapped parts in `sides_swapped`; `oks_strict` is the score without that correction. It cannot tell a front view from a back view.
 
 ### db.py — database management
 

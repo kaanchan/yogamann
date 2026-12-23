@@ -15,6 +15,7 @@ It is **gitignored** (except this README) — nothing here is committed to the r
 | `*.png` | `src/sd_make.py`, `src/extract_pose.py`, `src/create_contact_sheet.py` | Mannequin renders, pose masks, contact sheets for local test runs |
 | `*.metrics.json` | `src/sd_make.py` | Per-render metadata (seed, steps, profile, timing) |
 | `*-controlnet.json` | `src/sd_make.py` | Provenance sidecar (keypoint list is currently always empty) |
+| `eval-report.json` | `src/eval_pose.py` | Pose match score of every render against its source photo |
 | `index.html` | `src/make_gallery.py` | Browser gallery built from the PNGs in this directory |
 
 ## How it is populated
