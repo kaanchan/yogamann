@@ -13,7 +13,7 @@ SAMPLE       := input/reference/yoga-pose-sample-4.jpg
 PROFILE      := yoga_asana
 OUTPUT_ROOT  := D:/Temp/yogamann-output
 
-.PHONY: test test-all diag gallery open ingest review download
+.PHONY: test test-all diag gallery eval open ingest review download
 
 # Quick smoke test — single image + open gallery
 test:
@@ -35,6 +35,12 @@ diag:
 
 # Regenerate gallery HTML and open browser
 gallery:
+	$(PYTHON) src/make_gallery.py
+	$(OPEN) output/index.html
+
+# Score each render against its source pose, then rebuild and open the gallery
+eval:
+	$(PYTHON) src/eval_pose.py
 	$(PYTHON) src/make_gallery.py
 	$(OPEN) output/index.html
 

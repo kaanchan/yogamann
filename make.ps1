@@ -56,6 +56,11 @@ switch ($Target) {
         Invoke-Step "Build gallery" { & $Python src/make_gallery.py }
         Start-Process "output\index.html"
     }
+    "eval" {
+        Invoke-Step "Score renders against their source pose" { & $Python src/eval_pose.py }
+        Invoke-Step "Build gallery" { & $Python src/make_gallery.py }
+        Start-Process "output\index.html"
+    }
     "open" {
         Start-Process "output\index.html"
     }
@@ -108,6 +113,7 @@ switch ($Target) {
         Write-Host "  test-all  all input images + open gallery"
         Write-Host "  diag      hardware + import diagnostics"
         Write-Host "  gallery   regenerate HTML gallery + open browser"
+        Write-Host "  eval      score each render against its source pose + open gallery"
         Write-Host "  open      open existing gallery"
         Write-Host "  ingest    import .metrics.json files into yogamann.db"
         Write-Host "  review    launch Streamlit review gallery"
