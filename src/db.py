@@ -109,6 +109,21 @@ CREATE INDEX IF NOT EXISTS idx_vlm_model ON vlm_annotations(model_id);
 """
 
 # ── Connection ─────────────────────────────────────────────────────────────────
+def find_db_path(output_png: Path, repo_root: Path) -> Path | None:
+    """Locate yogamann.db for a render by walking up from its folder.
+
+    The walk stops at the repo root and never uses the drive root. Returns None
+    for a render outside the repo with no database above it.
+    """
+    repo_root = Path(repo_root).resolve()
+    folder = Path(output_png).resolve().parent
+    while folder.parent != folder:
+        if folder == repo_root or (folder / "yogamann.db").exists():
+            return folder / "yogamann.db"
+        folder = folder.parent
+    return None
+
+
 def open_db(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
