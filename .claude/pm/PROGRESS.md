@@ -301,4 +301,5 @@
 ## 2026-12-24 pose match score (#16)
 - Added `src/eval_pose.py`, `make.ps1 -Target eval`, score line on the HTML gallery cards, 6 tests (aa06e18, branch `swarm/20261224-16`).
 - Measured on the five existing sample renders: 0.56, 0.84, no figure found, 0.58, 0.42. Each scored render matches its own photo best.
+- Independent check found two damaged-file crashes; fixed with tests (bdae7e6). PR #52.
 - Resume: the parameter sweep in #16 is not started; it needs the GPU and a `.venv` (`uv sync`).
