@@ -5,3 +5,11 @@
 {"ts": "2026-12-22T16:40:30Z", "agent": "swarm 20261222T221206-yogamann", "issue": 1415, "status": "done", "commit": "9cdc576", "branch": "night/1415-T1", "note": "corrects 512c72c: the other docs landed in 9cdc576"}
 {"ts": "2026-12-22T17:02:29Z", "agent": "swarm 20261222T224045-yogamann", "issue": 46, "status": "claimed", "note": "fix five wording points on PR 46"}
 {"ts": "2026-12-22T17:03:00Z", "agent": "swarm 20261222T224045-yogamann", "issue": 46, "status": "done", "commit": "9f3aee3", "branch": "night/1415-T1"}
+{"ts": "2026-12-22T17:10:00Z", "agent": "swarm 20261222T224045-yogamann", "issue": 47, "status": "claimed", "note": "fix path bug with a failing test first"}
+{"ts": "2026-12-22T17:10:00Z", "agent": "swarm 20261222T224045-yogamann", "issue": 48, "status": "claimed", "note": "fix path bug with a failing test first"}
+{"ts": "2026-12-22T17:10:00Z", "agent": "swarm 20261222T224045-yogamann", "issue": 49, "status": "claimed", "note": "fix path bug with a failing test first"}
+{"ts": "2026-12-22T17:10:00Z", "agent": "swarm 20261222T224045-yogamann", "issue": 50, "status": "claimed", "note": "fix path bug with a failing test first"}
+{"ts": "2026-12-22T17:10:01Z", "agent": "swarm 20261222T224045-yogamann", "issue": 47, "status": "done", "commit": "04ed8b3", "branch": "night/1415-T1c"}
+{"ts": "2026-12-22T17:10:04Z", "agent": "swarm 20261222T224045-yogamann", "issue": 48, "status": "done", "commit": "64e9542", "branch": "night/1415-T1c"}
+{"ts": "2026-12-22T17:10:07Z", "agent": "swarm 20261222T224045-yogamann", "issue": 49, "status": "done", "commit": "ef6f3d4", "branch": "night/1415-T1c"}
+{"ts": "2026-12-22T17:10:10Z", "agent": "swarm 20261222T224045-yogamann", "issue": 50, "status": "done", "commit": "f934343", "branch": "night/1415-T1c"}

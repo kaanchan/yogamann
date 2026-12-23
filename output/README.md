@@ -5,7 +5,7 @@
 ---
 
 This directory is where the HTML gallery (`src/make_gallery.py`) looks for local test renders.
-`src/make_mannequin.py` writes to `out/` by default, so pass `--output-dir output` to put renders here.
+`src/make_mannequin.py` writes here by default.
 It is **gitignored** (except this README) — nothing here is committed to the repository.
 
 ## What goes here
@@ -19,13 +19,11 @@ It is **gitignored** (except this README) — nothing here is committed to the r
 
 ## How it is populated
 
-**Single test run**:
+**Single test run** (via `make.ps1` or `make`):
 ```powershell
-python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yoga_asana --output-dir output
+.\make.ps1                  # processes input/reference/yoga-pose-sample-4.jpg
+.\make.ps1 -Target test-all # processes all input/reference/ images
 ```
-
-`.\make.ps1` and `.\make.ps1 -Target test-all` still use the old sample paths under `input/`
-(see the known mismatch in the root README).
 
 **Gallery rebuild** (reads existing PNGs, writes `index.html`):
 ```powershell
@@ -36,5 +34,5 @@ python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yo
 
 - For full library batch runs, output goes to `D:\Temp\yogamann-output` (set via
   `-OutputRoot` in `scripts/batch.ps1`) — not this directory.
-- `--output-dir output` creates the directory if it doesn't exist.
+- The `output/` directory is created automatically on first run if it doesn't exist.
 - Contents can be safely deleted at any time; re-run the pipeline to regenerate.

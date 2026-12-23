@@ -37,7 +37,7 @@ from dwpose_onnx import DWposeDetector
 
 from extract_pose import make_controlnet_mask, save_keypoints
 from create_contact_sheet import build_comparison_2, build_comparison_4
-from db import open_db, sha256_file, ingest_json
+from db import find_db_path, open_db, sha256_file, ingest_json
 
 BASE_ID    = "stabilityai/stable-diffusion-xl-base-1.0"
 CONTROL_ID = "xinsir/controlnet-openpose-sdxl-1.0"
@@ -189,14 +189,14 @@ def render(task: Dict, device: str, pipe) -> None:
 
     # Best-effort DB insert — never blocks or crashes the pipeline
     try:
-        _db_root = Path(task["output_png"]).parent
-        while _db_root.parent != _db_root and not (_db_root / "yogamann.db").exists():
-            _db_root = _db_root.parent
-        _db_path = _db_root / "yogamann.db"
-        _conn = open_db(_db_path)
-        ingest_json(_conn, metrics_path)
-        _conn.close()
-        log.debug("DB updated — %s", _db_path.name)
+        _db_path = find_db_path(Path(task["output_png"]), Path(__file__).resolve().parent.parent)
+        if _db_path is None:
+            log.debug("DB write skipped: no yogamann.db found; run ingest later")
+        else:
+            _conn = open_db(_db_path)
+            ingest_json(_conn, metrics_path)
+            _conn.close()
+            log.debug("DB updated — %s", _db_path.name)
     except Exception as _e:
         log.debug("DB write skipped: %s", _e)
 

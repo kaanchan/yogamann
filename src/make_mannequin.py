@@ -134,7 +134,7 @@ cli = argparse.ArgumentParser()
 cli.add_argument("photo", nargs="*", help="image file(s) to process")
 cli.add_argument("--folder", help="process every image in this folder")
 cli.add_argument("--output-dir", dest="output_dir",
-                 help="directory for output images (default: <repo>/out)")
+                 help="directory for output images (default: <repo>/output)")
 cli.add_argument("--profile", help="profile name / path")
 cli.add_argument("--dump-worklist")
 cli.add_argument("--dump-only", action="store_true")
@@ -143,7 +143,7 @@ cli.add_argument("--log-level", default=os.environ.get("YOGAMANN_LOG_LEVEL", "IN
                  help="logging verbosity (default: INFO)")
 args, kv_overrides = cli.parse_known_args()
 
-OUTPUT_DIR = pathlib.Path(args.output_dir) if args.output_dir else ROOT / "out"
+OUTPUT_DIR = pathlib.Path(args.output_dir) if args.output_dir else ROOT / "output"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 logging.basicConfig(

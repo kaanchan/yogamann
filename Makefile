@@ -9,7 +9,7 @@ else
     OPEN     := xdg-open
 endif
 
-SAMPLE       := input/yoga-pose-sample-4.jpg
+SAMPLE       := input/reference/yoga-pose-sample-4.jpg
 PROFILE      := yoga_asana
 OUTPUT_ROOT  := D:/Temp/yogamann-output
 
@@ -24,7 +24,7 @@ test:
 
 # All reference images + gallery
 test-all:
-	HF_HUB_OFFLINE=1 $(PYTHON) src/make_mannequin.py --folder input \
+	HF_HUB_OFFLINE=1 $(PYTHON) src/make_mannequin.py --folder input/reference \
 	    --profile $(PROFILE)
 	$(PYTHON) src/make_gallery.py
 	$(OPEN) output/index.html

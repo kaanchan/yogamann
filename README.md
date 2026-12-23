@@ -53,8 +53,8 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 | Target | What it does |
 |--------|-------------|
 | `download` | Pre-fetch all Hugging Face model weights (run once) |
-| `test` | Generate mannequin for one sample image → open HTML gallery (see known mismatch below) |
-| `test-all` | Generate mannequins for all `input/` images → open HTML gallery (see known mismatch below) |
+| `test` | Generate mannequin for one sample image → open HTML gallery |
+| `test-all` | Generate mannequins for all `input/reference/` images → open HTML gallery |
 | `diag` | Hardware + import diagnostics (GPU, CUDA, model availability) |
 | `gallery` | Regenerate `output/index.html` from existing outputs → open browser |
 | `open` | Open existing `output/index.html` without regenerating |
@@ -63,19 +63,12 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 | `vlm-download` | Pre-fetch the VLM annotation model weights |
 | `analyze` | Annotate pending runs with the active VLM model, then exit |
 
-> **Known mismatch (code, not yet fixed):** `test` and `test-all` point at `input/yoga-pose-sample-4.jpg` and the top level of `input/`, but the samples live in `input/reference/`. `make_mannequin.py` also writes to `out/` by default, while the HTML gallery reads `output/`. The `Makefile` has the same paths. Until fixed, run the smoke test like this:
->
-> ```powershell
-> python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yoga_asana --output-dir output
-> .\make.ps1 -Target gallery
-> ```
-
 ### Sample commands
 
 ```powershell
-.\make.ps1                             # quick smoke test, INFO logging (see known mismatch above)
+.\make.ps1                             # quick smoke test, INFO logging
 .\make.ps1 -LogLevel DEBUG             # verbose — shows VRAM and timing per step
-.\make.ps1 -Target test-all            # all reference images; finds none today (see known mismatch above)
+.\make.ps1 -Target test-all            # all reference images
 .\make.ps1 -Target ingest              # import new outputs into DB
 .\make.ps1 -Target review              # open browser review UI
 .\make.ps1 -Target review -OutputRoot D:\Temp\yogamann-output
@@ -134,7 +127,7 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 
 ## scripts/multi-batch.ps1 — unattended overnight batch queue
 
-`scripts/multi-batch.ps1` queues multiple `scripts/batch.ps1` runs (ingest them afterwards, see below). Edit the `$batches` array in the script to define your folder queue, then start it before you sleep.
+`scripts/multi-batch.ps1` queues multiple `scripts/batch.ps1` runs and ingests results automatically when done. Edit the `$batches` array in the script to define your folder queue, then start it before you sleep.
 
 ```powershell
 .\scripts\multi-batch.ps1 [-OutputRoot <path>] [-PipelineProfile <name>] [-LogLevel <level>]
@@ -174,10 +167,9 @@ Sample commands:
 .\scripts\multi-batch.ps1 -Limit 10 -Monitor     # cap at 10 images per folder set (testing)
 ```
 
-> **Known mismatch (code, not yet fixed):** the script tries to ingest when all batches finish, but it looks for `scripts/make.ps1`, which does not exist (`make.ps1` is in the repo root). Ingest yourself, then review:
+After all batches complete, `scripts/multi-batch.ps1` automatically runs ingest. Review results with:
 
 ```powershell
-.\make.ps1 -Target ingest
 .\make.ps1 -Target review
 ```
 
@@ -283,7 +275,7 @@ python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yo
 |------|-------------|
 | `photo` | One or more image paths (positional) |
 | `--folder` | Process the `.jpg`/`.jpeg`/`.png`/`.webp` images directly in this directory (not recursive) |
-| `--output-dir` | Output directory (default: `out/`) |
+| `--output-dir` | Output directory (default: `output/`) |
 | `--profile` | Profile name or path |
 | `--dump-worklist <file>` | Write planned task list to JSON |
 | `--dump-only` | Exit after writing worklist, no generation |
