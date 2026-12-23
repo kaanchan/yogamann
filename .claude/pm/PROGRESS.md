@@ -1,5 +1,16 @@
 # PROGRESS
 
+## 2026-12-23 — PR #46: main already joined; one log line restored
+
+- Merge 859a91c (main 01aec3f) was already on the branch. It had replaced one line of the 2026-12-22 entry; that line is back.
+
+## 2026-12-22 — Docs reconciled with the repo (overnight unit T1)
+
+- README, output/README, two docs folder READMEs and TODO.md now match main. Docs only.
+- Code bugs found, not fixed: make.ps1 and Makefile use old sample paths; make_mannequin.py writes `out/` but make_gallery.py reads `output/`.
+- Code bugs found on the way (old sample paths, `out/` against `output/`, the ingest path in multi-batch.ps1, the database lookup) are fixed on main by PR #51; the docs describe the fixed code.
+- #14 fix (98d9b6b) is still only on `swarm/20260907-14`.
+
 ## 2026-05-19 — Semantic knowledge graph + wiki (#39)
 
 - Ran full graphify semantic build: 370 nodes, 536 edges, 36 named communities

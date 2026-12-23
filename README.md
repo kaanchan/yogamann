@@ -18,10 +18,11 @@ Requires Python 3.13+ and an NVIDIA GPU (driver ≥ 572, RTX 40/50 series; teste
 PyTorch wheels bundle CUDA 13.0 — your system CUDA version doesn't matter.
 
 ```powershell
-python -m venv .venv
+uv sync                      # creates .venv from pyproject.toml (torch nightly cu130)
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
 ```
+
+`requirements.txt` is out of date and is not a working fallback. It lacks `streamlit`, `rtmlib`, `psutil`, `matplotlib`, `bitsandbytes` and `hf-transfer`, so an install from it cannot generate images. Use `uv sync`.
 
 Download model weights once (≈10 GB, cached in `~/.cache/huggingface/`):
 
@@ -53,12 +54,14 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 |--------|-------------|
 | `download` | Pre-fetch all Hugging Face model weights (run once) |
 | `test` | Generate mannequin for one sample image → open HTML gallery |
-| `test-all` | Generate mannequins for all `input/` images → open HTML gallery |
+| `test-all` | Generate mannequins for all `input/reference/` images → open HTML gallery |
 | `diag` | Hardware + import diagnostics (GPU, CUDA, model availability) |
 | `gallery` | Regenerate `output/index.html` from existing outputs → open browser |
 | `open` | Open existing `output/index.html` without regenerating |
 | `ingest` | Import all `.metrics.json` files in `OutputRoot` into `yogamann.db` |
 | `review` | Launch the Streamlit review gallery (reads `yogamann.db`) |
+| `vlm-download` | Pre-fetch the VLM annotation model weights |
+| `analyze` | Annotate pending runs with the active VLM model, then exit |
 
 ### Sample commands
 
@@ -108,7 +111,7 @@ Set `$env:HF_TOKEN = 'hf_...'` before downloading for faster authenticated trans
 .\scripts\batch.ps1 -Source "D:\Temp\yogamann-data\Yoga Deck - Kaushalam Ways\Asanas\Vajrasana"
 
 # Force-reprocess with a different profile
-.\scripts\batch.ps1 -Limit 10 -PipelineProfile yoga_asana_cs14 -Overwrite
+.\scripts\batch.ps1 -Limit 10 -PipelineProfile yoga_asana_strong -Overwrite
 
 # Full run, verbose logging
 .\scripts\batch.ps1 -LogLevel DEBUG
@@ -197,18 +200,18 @@ When a value is `[lo, hi]`, the profile expands to `versions` linearly-interpola
 # profiles/yoga_asana_cs_sweep.yml
 versions: 5
 random: false
-steps: 30
-cond_scale: [0.8, 2.0]   # produces 0.8, 1.1, 1.4, 1.7, 2.0
-guidance: 6.0
+steps: 25
+cond_scale: [1.0, 2.0]   # produces 1.0, 1.25, 1.5, 1.75, 2.0
+guidance: 7.0
 seed: 42                  # fixed — only cond_scale varies
-prompt: wooden artist mannequin, yoga pose, studio grey backdrop
-neg_prompt: blurry, low quality, text, watermark
+prompt: wooden artist mannequin, pale ash wood, ball-jointed limbs, ...   # shortened
+neg_prompt: human, person, skin, flesh, clothing, ...                     # shortened
 ```
 
 Run it:
 
 ```powershell
-.\scripts\batch.ps1 -Source input\yoga-pose-sample-4.jpg -PipelineProfile yoga_asana_cs_sweep
+.\scripts\batch.ps1 -Source input\reference\yoga-pose-sample-4.jpg -SourceRoot input\reference -PipelineProfile yoga_asana_cs_sweep
 .\make.ps1 -Target ingest
 .\make.ps1 -Target review
 ```
@@ -238,7 +241,8 @@ The gallery reads from `{OutputRoot}\yogamann.db`. Run `.\make.ps1 -Target inges
     {stem}--v1-comparison_2.png       vertical stack  (original / mannequin)
     {stem}--v1-comparison_4.png       2×2 grid        (original / controlnet / mannequin / depth)
     {stem}-controlnet.png             OpenPose skeleton used as control image
-    {stem}-controlnet.json            DWPose keypoints JSON
+    {stem}-controlnet.dwpose.png      second pose picture from src/extract_pose.py (not used for the render)
+    {stem}-controlnet.json            provenance sidecar (keypoint list is currently always empty)
     {stem}--v1.metrics.json           per-run metrics (seed, steps, timing, cond_scale, …)
   yogamann.db                         SQLite review database (all runs + ratings)
 ```
@@ -253,30 +257,30 @@ For scripting or CI use, the Python scripts can be called directly.
 
 ```bash
 # Single image
-python src/make_mannequin.py input/yoga-pose-sample-4.jpg --profile yoga_asana
+python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yoga_asana
 
 # Whole folder
-python src/make_mannequin.py --folder input --profile yoga_asana
+python src/make_mannequin.py --folder input/reference --profile yoga_asana
 
 # Inspect planned tasks without running (dry run)
-python src/make_mannequin.py --folder input --profile yoga_asana \
+python src/make_mannequin.py --folder input/reference --profile yoga_asana \
   --dump-worklist worklist.json --dump-only
 
 # Override individual profile keys on the command line
-python src/make_mannequin.py input/yoga-pose-sample-4.jpg --profile yoga_asana \
-  cond_scale=1.4 seed=42
+python src/make_mannequin.py input/reference/yoga-pose-sample-4.jpg --profile yoga_asana \
+  --cond_scale=1.4 --seed=42
 ```
 
 | Flag | Description |
 |------|-------------|
 | `photo` | One or more image paths (positional) |
-| `--folder` | Process all images in this directory |
+| `--folder` | Process the `.jpg`/`.jpeg`/`.png`/`.webp` images directly in this directory (not recursive) |
 | `--output-dir` | Output directory (default: `output/`) |
 | `--profile` | Profile name or path |
 | `--dump-worklist <file>` | Write planned task list to JSON |
 | `--dump-only` | Exit after writing worklist, no generation |
 | `--log-level` | `DEBUG` / `INFO` / `WARNING` / `ERROR` |
-| `key=value` | Override any profile key (trailing positional args) |
+| `--key=value` | Override any profile key (the `=` is required) |
 
 ### sd_make.py — low-level generation worker
 
@@ -302,4 +306,4 @@ python src/db.py --ingest --output-root D:/Temp/yogamann-output
 python src/db.py --stats --output-root D:/Temp/yogamann-output
 ```
 
-Database lives at `{output_root}/yogamann.db`. Schema: `source_images` (SHA-256 identity), `runs` (all settings + timing + rating), `thumbnails` (150×150 JPEG blobs).
+Database lives at `{output_root}/yogamann.db`. Schema: `source_images` (SHA-256 identity), `runs` (all settings + timing + rating), `thumbnails` (150×150 JPEG blobs), `users`, `annotations` (per-user review), `vlm_annotations` (model review).

@@ -1,6 +1,6 @@
 # docs/ideal-targets/ — Visual Target References
 
-**Last updated: 2026-05-12**
+**Last updated: 2026-12-22**
 
 ---
 
@@ -23,9 +23,8 @@ These images serve as:
 
 1. **Prompt calibration** — used when writing or refining `profiles/*.yml` prompts to
    anchor the target aesthetic (wood grain, joint articulation, neutral backdrop)
-2. **VLM evaluation grounding** — will be used as reference inputs to the
-   VLM comparison harness (issue #29) so models have a concrete visual target
-   to compare against pipeline outputs
+2. **VLM evaluation grounding** — intended as a concrete visual target for VLM
+   comparison (issue #29, closed); no script or profile reads this folder yet
 3. **Human review reference** — quick visual check when manually rating renders
    in the Streamlit gallery (`.\make.ps1 -Target review`)
 
