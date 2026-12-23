@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from PIL import Image, ImageOps
 
 from pose_oks import oks
 
@@ -34,31 +35,30 @@ PARTS = {"head": range(0, 5), "arms": range(5, 11), "legs": range(11, 17)}
 MIRROR = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15]  # left <-> right
 
 
+def detect_pose(model, path: Path):
+    """Return (keypoints as fractions of the image, confidence), or None if nobody is found."""
+    img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    k = 512 / min(img.size)
+    img = img.resize((round(img.width * k), round(img.height * k)))
+    bgr = np.ascontiguousarray(np.array(img)[:, :, ::-1])
+    boxes = model.det_model(bgr)
+    # Without a box the pose model scores the whole picture and invents a figure.
+    if len(boxes) == 0:
+        return None
+    points, conf = model.pose_model(bgr, bboxes=boxes)
+    points, conf = points[:, :17], conf[:, :17]
+    best = conf.mean(axis=1).argmax()
+    return points[best] / img.size, conf[best]
+
+
 def load_detector():
-    """Return detect(path) -> (keypoints as fractions of the image, confidence) or None."""
-    import cv2
+    """Return detect(path), backed by the DWPose models on the CPU."""
     import onnxruntime
-    from PIL import Image, ImageOps
     from rtmlib import Wholebody
 
     onnxruntime.set_default_logger_severity(3)
     model = Wholebody(backend="onnxruntime", device="cpu", to_openpose=False)
-
-    def detect(path: Path):
-        img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
-        k = 512 / min(img.size)
-        img = img.resize((round(img.width * k), round(img.height * k)))
-        bgr = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
-        boxes = model.det_model(bgr)
-        # Without a box the pose model scores the whole picture and invents a figure.
-        if len(boxes) == 0:
-            return None
-        points, conf = model.pose_model(bgr, bboxes=boxes)
-        points, conf = points[:, :17], conf[:, :17]
-        best = conf.mean(axis=1).argmax()
-        return points[best] / img.size, conf[best]
-
-    return detect
+    return lambda path: detect_pose(model, path)
 
 
 def compare(photo_points, photo_conf, render, size) -> dict:
@@ -92,8 +92,6 @@ def compare(photo_points, photo_conf, render, size) -> dict:
 
 
 def _score(render: Path, input_photo: str, detect) -> dict:
-    from PIL import Image
-
     photo = ROOT / input_photo  # an absolute input_photo stays as it is
     if not photo.is_file():
         return {"oks": None, "reason": f"source photo not found: {input_photo}"}
@@ -111,11 +109,21 @@ def _score(render: Path, input_photo: str, detect) -> dict:
 def evaluate_folder(out_dir: Path, detect) -> dict[str, dict]:
     report = {}
     for path in sorted(out_dir.glob("*.metrics.json")):
-        metrics = json.loads(path.read_text(encoding="utf-8"))
         render = path.with_name(path.name.removesuffix(".metrics.json") + ".png")
-        result = _score(render, metrics.get("input_photo", ""), detect)
-        metrics["pose_match"] = report[render.name] = result
-        path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+        try:
+            metrics = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            metrics = None
+        if isinstance(metrics, dict):
+            try:
+                result = _score(render, metrics.get("input_photo") or "", detect)
+            except OSError as e:
+                result = {"oks": None, "reason": f"picture could not be read: {e}"}
+            metrics["pose_match"] = result
+            path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+        else:
+            result = {"oks": None, "reason": f"damaged metrics file: {path.name}"}
+        report[render.name] = result
         print(f"{render.name}: {result['oks'] if result['oks'] is not None else result['reason']}", flush=True)
     (out_dir / "eval-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report

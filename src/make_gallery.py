@@ -106,7 +106,14 @@ def _pose_line(img_path: pathlib.Path) -> str:
     metrics = img_path.with_name(img_path.name.split("-comparison_")[0] + ".metrics.json")
     if not metrics.is_file():
         return ""
-    match = json.loads(metrics.read_text(encoding="utf-8")).get("pose_match")
+    try:
+        data = json.loads(metrics.read_text(encoding="utf-8"))
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        print(f"[warn] damaged metrics file, no pose score shown: {metrics}")
+        return ""
+    match = data.get("pose_match")
     if not match:
         return ""
     if match["oks"] is None:

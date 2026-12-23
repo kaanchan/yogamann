@@ -60,6 +60,7 @@ def test_arms_read_left_for_right_do_not_sink_a_matching_render():
     score = compare(POSE, CONF, (swapped, CONF), (640, 512))
     assert score["oks"] == pytest.approx(1.0)
     assert score["oks_strict"] < .8
+    assert score["parts"]["arms"] == pytest.approx(1.0)
     assert score["sides_swapped"] == ["arms"]
 
 
@@ -69,6 +70,31 @@ def test_joints_hidden_in_the_photo_are_not_scored():
     hidden = CONF.copy()
     hidden[15] = .1
     assert compare(POSE, hidden, (moved, CONF), (640, 512))["oks"] == pytest.approx(1.0)
+
+
+def test_photo_with_every_joint_hidden_gives_no_number():
+    assert compare(POSE, np.zeros(17), (POSE, CONF), (640, 512))["oks"] is None
+
+
+class _Model:
+    """Like rtmlib: without a box the pose model still returns a figure."""
+
+    def __init__(self, boxes):
+        self.boxes = boxes
+
+    def det_model(self, img):
+        return self.boxes
+
+    def pose_model(self, img, bboxes):
+        h, w = img.shape[:2]
+        return POSE[None] * [w, h], CONF[None]
+
+
+def test_detector_returns_none_when_nobody_is_found(tmp_path):
+    Image.new("RGB", (300, 400)).save(tmp_path / "a.png")
+    assert eval_pose.detect_pose(_Model([]), tmp_path / "a.png") is None
+    points, _ = eval_pose.detect_pose(_Model([[0, 0, 9, 9]]), tmp_path / "a.png")
+    assert points == pytest.approx(POSE)
 
 
 def test_folder_run_writes_scores_and_gallery_shows_them(tmp_path):
@@ -98,4 +124,39 @@ def test_missing_photo_is_reported_and_the_rest_still_scored(tmp_path):
     report = evaluate_folder(out, _detector(tmp_path, {"good": (POSE, CONF)}))
     assert report["orphan.png"]["oks"] is None
     assert "gone.png" in report["orphan.png"]["reason"]
+    assert report["good.png"]["oks"] == pytest.approx(1.0)
+
+
+def test_photo_without_a_pose_and_missing_render_give_a_reason(tmp_path):
+    out = _folder(tmp_path, "a", "b")
+    (out / "b.png").unlink()
+    report = evaluate_folder(out, lambda path: None)
+    assert report["a.png"] == {"oks": None, "reason": "no pose found in the source photo"}
+    assert report["b.png"] == {"oks": None, "reason": "render file not found"}
+
+
+@pytest.mark.parametrize("content", [b"", b'{"seed": 4', b"[]", b"\xe9", b'{"input_photo": null}'])
+def test_damaged_metrics_file_stops_neither_scoring_nor_gallery(tmp_path, content):
+    # An interrupted write must cost one score, not the whole run.
+    out = _folder(tmp_path, "bad", "good")
+    (out / "bad.metrics.json").write_bytes(content)
+    assert "good-comparison_2.png" in build_gallery(out).read_text(encoding="utf-8")
+
+    report = evaluate_folder(out, _detector(tmp_path, {"good": (POSE, CONF)}))
+    assert report["bad.png"]["oks"] is None
+    assert report["good.png"]["oks"] == pytest.approx(1.0)
+    assert json.loads((out / "eval-report.json").read_text()) == report
+
+
+def test_unreadable_picture_is_reported_and_the_rest_still_scored(tmp_path):
+    out = _folder(tmp_path, "bad", "good")
+    (out / "bad.png").write_bytes(b"not a picture")
+    fake = _detector(tmp_path, {"good": (POSE, CONF)})
+
+    def detect(path):
+        Image.open(path).close()
+        return fake(path)
+
+    report = evaluate_folder(out, detect)
+    assert "bad.png" in report["bad.png"]["reason"]
     assert report["good.png"]["oks"] == pytest.approx(1.0)
