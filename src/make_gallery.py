@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import pathlib
 import html
+import json
 from PIL import Image
 
 # cfg keys shown per card (in display order)
@@ -51,6 +52,7 @@ h1   { font-size: 1.2rem; font-weight: 500; margin-bottom: 1rem; color: #aaa; }
 }
 .meta strong { color: #bbb; display: block; margin-bottom: .2rem; font-size: .8rem; }
 .meta span   { margin-right: .8rem; white-space: nowrap; }
+.meta .pose  { display: block; white-space: normal; color: #e0b050; font-size: .8rem; }
 
 /* ── lightbox ── */
 #lb {
@@ -99,6 +101,29 @@ def _cfg_badges(meta: dict[str, str]) -> str:
     return "".join(parts)
 
 
+def _pose_line(img_path: pathlib.Path) -> str:
+    """Pose score written by eval_pose.py into the render's metrics file, if any (#16)."""
+    metrics = img_path.with_name(img_path.name.split("-comparison_")[0] + ".metrics.json")
+    if not metrics.is_file():
+        return ""
+    try:
+        data = json.loads(metrics.read_text(encoding="utf-8"))
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        print(f"[warn] damaged metrics file, no pose score shown: {metrics}")
+        return ""
+    match = data.get("pose_match")
+    if not match:
+        return ""
+    if match["oks"] is None:
+        text = f"pose match: {match['reason']}"
+    else:
+        parts = " · ".join(f"{name} {score:.0%}" for name, score in match["parts"].items())
+        text = f"pose match {match['oks']:.0%} ({parts})"
+    return f'<span class="pose">{html.escape(text)}</span>'
+
+
 def _card(img_path: pathlib.Path, out_dir: pathlib.Path) -> str:
     rel   = img_path.relative_to(out_dir).as_posix()
     meta  = _read_meta(img_path)
@@ -113,6 +138,7 @@ def _card(img_path: pathlib.Path, out_dir: pathlib.Path) -> str:
   <img src="{rel}" loading="lazy" alt="{title}">
   <div class="meta">
     <strong>{source or title}</strong>
+    {_pose_line(img_path)}
     {badges}
     {"<br><span>" + generated + "</span>" if generated else ""}
   </div>

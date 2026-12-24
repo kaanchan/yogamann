@@ -297,3 +297,9 @@
 - Added `src/pose_oks.py` + `tests/test_pose_oks.py` (OKS scoring primitive, 8 tests) — #16 (861adcd); full suite 53 passed on `.venv`
 - Sub-issue pass: 0 parent markers among 8 open issues, nothing to link; closure pass: no issue meets the default-branch gate, none closed
 - README: Python floor 3.11+ → 3.13+ (matches pyproject, .venv 3.13.5); added "Start here" line; link check 0 broken
+
+## 2026-12-24 pose match score (#16)
+- Added `src/eval_pose.py`, `make.ps1 -Target eval`, score line on the HTML gallery cards, 6 tests (aa06e18, branch `swarm/20261224-16`).
+- Measured on the five existing sample renders: 0.56, 0.84, no figure found, 0.58, 0.42. Each scored render matches its own photo best.
+- Independent check found two damaged-file crashes; fixed with tests (bdae7e6). PR #52.
+- Resume: the parameter sweep in #16 is not started; it needs the GPU and a `.venv` (`uv sync`).

@@ -15,3 +15,6 @@
 {"ts": "2026-12-22T17:10:10Z", "agent": "swarm 20261222T224045-yogamann", "issue": 50, "status": "done", "commit": "f934343", "branch": "night/1415-T1c"}
 {"ts": "2026-12-23T16:15:47Z", "agent": "swarm 20261223T214312-yogamann", "issue": 46, "status": "claimed", "note": "restore PR log line dropped in main merge"}
 {"ts": "2026-12-23T16:16:04Z", "agent": "swarm 20261223T214312-yogamann", "issue": 46, "status": "done", "commit": "9d27e77", "branch": "night/1415-T1"}
+{"ts": "2026-12-23T19:58:34Z", "agent": "swarm 20261224T011538-w14210-yogamann", "issue": 16, "status": "claimed", "note": "score each render against its source pose, show in gallery"}
+{"ts": "2026-12-23T20:04:42Z", "agent": "swarm 20261224T011538-w14210-yogamann", "issue": 16, "status": "done", "commit": "aa06e18", "branch": "swarm/20261224-16", "note": "score only; parameter sweep still open"}
+{"ts": "2026-12-23T20:15:16Z", "agent": "swarm 20261224T011538-w14210-yogamann", "issue": 16, "status": "done", "commit": "bdae7e6", "branch": "swarm/20261224-16", "note": "damaged-file fixes after independent check; PR 52"}
