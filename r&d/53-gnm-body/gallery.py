@@ -20,12 +20,12 @@ SHAPES = [
     ("random person B", 5, None),
 ]
 CLOSE = {  # pose: [(caption, joint in the middle, radius m, yaw, pitch)]
-    "Paschimottanasana": [("hip folded 128°: a sharp crease instead of pressed flesh", "left_leg", 0.24, 75, 10)],
-    "Padmasana": [("lotus: the feet sink into the thighs", "right_foot", 0.24, 15, 35)],
-    "Dhanurasana": [("knee at 95° and a hand around the ankle: fingers do not grip", "left_foot", 0.17, 75, 10)],
-    "Bakasana": [("wrist bent back, knee folded 145°", "left_hand", 0.17, 70, 10)],
-    "Vrikshasana": [("arms overhead: the shoulder pinches", "left_arm", 0.2, 10, 5)],
-    "Virabhadrasana 2": [("bent knee: the kneecap flattens", "right_knee", 0.17, 0, 10)],
+    "Paschimottanasana": [("Hip folded far: a thin crease, no pressed flesh", "left_leg", 0.24, 75, 10)],
+    "Padmasana": [("Lotus: the shin sinks into the thigh", "right_foot", 0.24, 15, 35)],
+    "Dhanurasana": [("Hand and ankle: they run into each other, no grip", "left_foot", 0.17, 75, 10)],
+    "Bakasana": [("Wrist bent back: a sharp fold", "left_hand", 0.17, 70, 10)],
+    "Vrikshasana": [("Arm overhead: a slit at the shoulder", "left_arm", 0.2, 10, 5)],
+    "Virabhadrasana 2": [("Bent knee: no kneecap, corners in the outline", "right_knee", 0.17, 0, 10)],
 }
 
 
