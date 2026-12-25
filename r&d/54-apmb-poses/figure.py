@@ -81,7 +81,8 @@ def build(sol):
     neck = j("neck")
     c_neck = neck + np.array([0, -0.012, 0.012])
     d_neck = np.linalg.norm((V - c_neck) / [1.0, 0.85, 1.0], axis=1) - 0.088  # a round neck line close to the neck
-    d_neck = np.where((V[:, 1] > neck[1] + 0.03) & (W[:, k("head")] + W[:, k("neck")] > 0.5), -np.abs(d_neck) - 0.001, d_neck)
+    up = W[:, k("head")] + W[:, k("neck")]
+    d_neck = np.where(V[:, 1] > neck[1] + 0.01, np.minimum(d_neck, (0.45 - up) * 0.06), d_neck)  # throat and nape stay free
     d_wrist = np.full(len(V), 1.0)
     for s in ("left", "right"):
         e, h = j(f"{s}_elbow"), j(f"{s}_hand")

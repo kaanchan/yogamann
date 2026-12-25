@@ -3,8 +3,8 @@
 World: Y up, the body faces +Z, the balls of the feet stand at z = 0. FEET_BACK is the way the feet go back;
 flow.py finds it, because steps 5 to 8 keep hands and feet in place. No book text here, only what was read from it.
 """
-FX, HX, HZ = 0.065, 0.215, -0.065  # half distance of the feet, of the hands; hands beside the balls of the feet
-PY, PZ = 1.28, 0.012  # middle of the hands in front of the chest
+FX, HX, HZ = 0.065, 0.225, -0.065  # half distance of the feet, of the hands; hands beside the balls of the feet
+PY, PZ = 1.28, 0.038  # middle of the hands in front of the chest
 DOWN = dict(wrist_pron=85, wrist_flex=-80)  # palm down on the floor, fingers to the front
 
 
@@ -44,7 +44,7 @@ def keys():
         S("hips lift", 0, dict(root_pitch=100, spine_flex=0, neck_flex=-12, hip_flex=48, knee_flex=28, ankle_point=-18, toe_flex=-55, arm_flex=98, elbow_flex=8, **DOWN), "floor", "back", "back"),
         S("mountain", 8, hill, "floor", "flatback", "flatback"),
         S("left leg returns", 0, swing("L", behind("R")), "floor", (0.5, 0.10), "back"),
-        S("rider", 9, lunge, "floor", "front", "back"),
+        S("rider on fingers", 9, tips, "floor", "front", "back"),
         S("right leg returns", 0, swing("R", front("L")), "floor", "front", (0.5, 0.10)),
         S("hand to foot", 10, fold, "floor", "front", "front"),
         S("hip hinge", 0, hinge, "air", "front", "front"),

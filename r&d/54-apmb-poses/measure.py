@@ -88,27 +88,42 @@ def main(fig, seq):
     probe = np.flatnonzero(ends | limbs)[::14]
     V0N = torch.tensor(f["N"][probe])
     worst, rows = {}, []
-    import time
-    t0 = time.time()
+    rest = np.tile(np.eye(3, 4, dtype=np.float32), (len(f["J"]), 1, 1))
+    part = np.array([{"foot": "foot", "toe_base": "foot", "hand": "hand", "hand_middle_1": "hand"}.get(o.split("_", 1)[-1], o.split("_", 1)[-1]) + (o[0] if o[:4] in ("left", "righ") else "") for o in own])
+    near = {"foot": ("knee",), "knee": ("foot", "leg"), "leg": ("knee", "hips", "1", "spine"), "hand": ("elbow",), "elbow": ("hand", "arm"), "arm": ("elbow", "shoulder", "3", "2")}
+
+    def inside(A_):
+        full = points(f, A_)
+        G = torch.tensor(A_)[torch.tensor(f["I4"][probe, 0].astype(np.int64)), :, :3]
+        return full, (winding(full[probe] + torch.einsum("nij,nj->ni", G, V0N) * 0.006, full, F).abs() > 0.5).numpy()
+
+    always = inside(rest)[1]  # eyes, mouth, the knot of hair: inside already at rest
     for t in range(0, n, EVERY):
-        if t == EVERY:
-            print('inside test, seconds a frame', round(time.time() - t0, 1), flush=True)
-        full = points(f, A[t])
-        G = torch.tensor(A[t])[torch.tensor(f["I4"][probe, 0].astype(np.int64)), :, :3]
-        P = full[probe] + torch.einsum("nij,nj->ni", G, V0N) * 0.006
-        w = winding(P, full, F).abs()
-        bad = np.flatnonzero((w > 0.5).numpy())
-        if len(bad):
-            pt = own[probe[bad]]
-            deep = 0.0
-            for p in np.unique(pt):  # how deep: way to the nearest skin of another part
-                other = full[np.flatnonzero((own != p) & strong)]
-                d = float(torch.cdist(full[probe[bad[pt == p]]], other).min(1).values.max()) * 100
-                deep = max(deep, d)
-                if d > worst.get(p, (0,))[0]:
-                    worst[p] = (round(d, 1), t, int((pt == p).sum()))
-            rows.append((t, len(bad), round(deep, 1)))
-    res["parts inside other parts"] = dict(points_looked_at=len(probe), frames_looked_at=len(range(0, n, EVERY)), frames_with=len(rows), worst_by_part={k: dict(depth_cm=v[0], frame=v[1], points=v[2]) for k, v in worst.items()}, rows=rows)
+        full, bad = inside(A[t])
+        bad = np.flatnonzero(bad & ~always)
+        if not len(bad):
+            continue
+        G = torch.tensor(A[t])[torch.tensor(f["I4"][:, 0].astype(np.int64)), :, :3]
+        N = torch.einsum("nij,nj->ni", G, torch.tensor(f["N"]))
+        deep = 0.0
+        for p in np.unique(part[probe[bad]]):  # how deep: the way out through the skin of the part it lies in
+            mine = probe[bad[part[probe[bad]] == p]]
+            skip = near.get(p[:-1], ())
+            other = np.flatnonzero(part != p)
+            d = torch.cdist(full[mine], full[other])
+            v, i = d.min(1)
+            behind = ((full[mine] - full[other][i]) * N[other][i]).sum(1) < 0  # really under that skin
+            crease = np.isin(part[other[i.numpy()]], [s + p[-1] for s in skip]) | np.isin(own[other[i.numpy()]], {"leg": ["hips", "spine_1"], "arm": ["spine_3", "spine_2", "neck"], "hea": ["neck"]}.get(p[:-1], []))
+            behind = behind & torch.tensor(~crease)  # the fold of a joint is not a fault
+            if behind.any():
+                x = float(v[behind].max()) * 100
+                deep = max(deep, x)
+                q = own[other[int(i[int((v * behind).argmax())])]]
+                if x > worst.get(p, (0,))[0]:
+                    worst[p] = (round(x, 1), t, str(q))
+        if deep > 0.5:
+            rows.append((t, round(deep, 1)))
+    res["parts inside other parts"] = dict(points_looked_at=len(probe), frames_looked_at=len(range(0, n, EVERY)), frames_with=len(rows), worst_by_part={k: dict(depth_cm=v[0], frame=v[1], inside=v[2]) for k, v in worst.items()}, rows=rows)
     Path(seq).with_name("measure.json").write_text(json.dumps(res, indent=1))
     for k, v in res.items():
         print(k, v)

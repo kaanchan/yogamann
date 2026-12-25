@@ -131,10 +131,10 @@ def foot_pins(sol, x, state, L):
     h = sol.h
     if state == "front" or state == "flatback":
         z = 0.0 if state == "front" else -L
-        w = 1.0 if state == "front" else 0.35
-        return {"ball": ([x, h["ball"], z], 1.0), "toes": ([x, h["toes"], z + h["toes_z"]], 1.0), "heel": ([x, h["heel"], z + h["heel_z"]], w)}
+        w = 3.0 if state == "front" else 0.35
+        return {"ball": ([x, h["ball"], z], 4.0), "toes": ([x, h["toes"], z + h["toes_z"]], 4.0), "heel": ([x, h["heel"], z + h["heel_z"]], w)}
     if state == "back":
-        return {"ball": ([x, h["ball"], -L], 1.0), "toes": ([x, h["toes"], -L + h["toes_z"]], 1.0)}
+        return {"ball": ([x, h["ball"], -L], 4.0), "toes": ([x, h["toes"], -L + h["toes_z"]], 4.0)}
     share, up = state
     return {"ball": ([x, h["ball"] + up, -L * share], 0.6)}
 
@@ -194,7 +194,7 @@ def solve(sol, a0, root0, pins, steps, track=torch.ones(1), root_track=0.0, smoo
             d = (sol.b.site(G, P, n) - t) * w.sqrt()
             q = d.square().sum(1)
             loss = loss + (q * pin + (q + 1e-7).sqrt() * 1.0).sum()
-        loss = loss + torch.relu(-S[..., 1]).square().sum() * 150 + sol.overlap(P).square().sum() * 90
+        loss = loss + torch.relu(-S[..., 1]).square().sum() * 150 + sol.overlap(P).square().sum() * 260
         if straight is not None:
             loss = loss + (a * straight).square().sum() * 2e-3
         if balance is not None and k >= steps // 3:
@@ -346,9 +346,13 @@ def row_pins(sol, ks, at, L, x):
                     p = [c + (d - c) * v for c, d in zip(pa, pb)]
                     p[1] += 0.11 * np.sin(np.pi * v) ** 1.0
                     air = np.sin(np.pi * v)
-                    r[m] = (p, 1.0 if m[2:] == "ball" else float((wa + (wb - wa) * v) * max(0.0, 1 - 2.5 * air)))
+                    r[m] = (p, float(1 + 3.0 * (1 - air)) if m[2:] == "ball" else float((wa + (wb - wa) * v) * max(0.0, 1 - 2.5 * air)))
                 else:  # hands from the floor to the chest and back never happen in one move
                     r[m] = (pa, wa * float(1 - ease(u / 0.25))) if u < 0.5 else (pb, wb * float(ease((u - 0.75) / 0.25)))
+            elif m in A and m[2:] == "hand_heel" and ks[q][0] in SEQ.FINGERTIPS:  # palm flat on the way, up on the fingers when the chest rises
+                r[m] = (A[m][0], A[m][1] * float(1 - ease((u - 0.55) / 0.35)))
+            elif m in B and m[2:] == "hand_heel" and ks[i][0] in SEQ.FINGERTIPS:
+                r[m] = (B[m][0], B[m][1] * float(ease(u / 0.35)))
             elif m in A:
                 r[m] = (A[m][0], A[m][1] * float(1 - ease(u / near.get(m, 0.27))))
             else:

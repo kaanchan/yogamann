@@ -69,7 +69,7 @@ vec3 c(int h){return pow(vec3(h>>16&255,h>>8&255,h&255)/255.,vec3(2.2));}
 float in_(float d){float w=fwidth(d)+1e-5;return clamp(d/w+.5,0.,1.);}
 void main(){float s=m.w*near,a=clamp(abs(s),0.,1.);vec3 top=mix(c(0xCBD5CC),s>0.?c(0xD8E0D8):c(0xA9B7AE),a),leg=mix(c(0x17424F),s>0.?c(0x1F5768):c(0x10313C),a),sk=mix(c(0xA8724E),s>0.?c(0xAE7852):c(0x8E5D3E),a);
  vec3 k=mix(sk,c(0x9A6644),step(.5,e));
- if(m.z<.0&&r.z>eye.z-.03&&r.y>eye.y-.02){float x=abs(r.x)-eye.x;float lid=abs(r.y-(eye.y-.0055+x*x*14.));k=mix(k,c(0x2a1c14),smoothstep(.0021,.0011,lid)*smoothstep(.0165,.0145,abs(x)));float brow=abs(r.y-(eye.y+.0215-x*x*9.+x*.06));k=mix(k,c(0x1c1512),smoothstep(.0030,.0019,brow+max(0.,x)*.07)*smoothstep(.021,.018,abs(x)));}
+ if(m.z<.0&&r.z>eye.z-.03&&r.y>eye.y-.02){float x=abs(r.x)-eye.x;float lid=abs(r.y-(eye.y-.0055+x*x*14.));k=mix(k,c(0x2a1c14),smoothstep(.0021,.0011,lid)*smoothstep(.0165,.0145,abs(x)));float brow=abs(r.y-(eye.y+.0215-x*x*9.-x*.10));k=mix(k,c(0x1c1512),smoothstep(.0030,.0019,brow+max(0.,x)*.07)*smoothstep(.021,.018,abs(x)));}
  k=mix(k,leg,in_(m.y));k=mix(k,top,in_(m.x));k=mix(k,c(0x1b1b1c),in_(m.z));
  float d=dot(normalize(n),L);k*=.80+.22*smoothstep(-.7,.9,d);o=vec4(pow(k,vec3(1./2.2)),1.);dz=z;}`);
 const down=prog(SK+`out float h;void main(){vec3 p,n;skin(p,n);h=p.y;gl_Position=vec4(p.x/1.0,(p.z+.25)/1.6,0.,1.);}`,`#version 300 es
