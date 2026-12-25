@@ -15,7 +15,7 @@ FEET = [[f"{s}_{p}", "floor"] for s in "LR" for p in ("heel", "ball")]
 PALMS = [["L_palm", "floor"], ["R_palm", "floor"]]
 HANDS_KNEES = [["L_palm", "L_thigh_low", 0.05], ["R_palm", "R_thigh_low", 0.05]]
 ALL = dict(arm_abd=8)  # arms by the sides
-CROSS = dict(hip_flex=82, hip_abd=38, hip_rot=68, knee_flex=132, ankle_point=25, ankle_inv=20)
+CROSS = dict(hip_flex=80, hip_abd=50, hip_rot=68, knee_flex=132, ankle_point=25, ankle_inv=20)
 KNEES_DOWN = [["L_knee_out", "floor"], ["R_knee_out", "floor"]]
 ON_KNEES = dict(arm_flex=28, arm_abd=18, elbow_flex=25)
 
@@ -150,6 +150,12 @@ def backward(s, m, t):
         return False
     if s.fam in ("sit", "cross") and re.search("lean", m[0], re.I):
         s.set(root_pitch=-35)
+        return
+    if s.fam in ("vajra", "cross") and not re.search(r"arch|head|slight", m[0], re.I):  # lie back over folded legs
+        s.set(root_pitch=-72, hip_flex=8 if s.fam == "vajra" else 25, spine_flex=-35, neck_flex=-30, arm_flex=-20)
+        s.drop("L_heel", "R_heel")
+        s.c = [c for c in s.c if c[0] != "seat"] + [["seat", "floor"]]
+        s.hands()
         return
     n = -30 if re.search("slight", t) else -55
     s.set(spine_flex=n, neck_flex=-40)
@@ -438,7 +444,7 @@ def grasp(s, m, t):
     else:
         s.hands(["L_palm", f"L_{place}", 0.07], ["R_palm", f"R_{place}", 0.07])
         ss = "LR"
-    back = s.fam in ("prone", "kneel") or "behind" in t or (s.fam == "stand" and s.a.get("root_pitch", 0) < 0)
+    back = s.a.get("L_arm_flex", 0) < -30 and s.a.get("R_arm_flex", 0) < -30 or s.fam in ("prone", "kneel") or "behind" in t or (s.fam == "stand" and s.a.get("root_pitch", 0) < 0)
     s.set(ss, arm_flex=-50 if back else 80 if s.fam != "supine" else 40, elbow_flex=5)
 
 
@@ -498,6 +504,26 @@ def heel_in(s, m, t):
     s.set(k, hip_flex=75 if s.fam != "stand" else 40, hip_abd=48, hip_rot=72, knee_flex=138, ankle_point=20)
     if s.fam != "stand":
         s.c.append([f"{k}_knee_out", "floor"])
+
+
+@rule(r"(?P<s>right|left)? ?(heel|foot)[^.]{0,40}(touch\w*|around to|to the outside of|against|under)[^.]{0,20} (?P<q>right|left) (buttock|hip)|bend the (?P<s2>right|left) leg[^.]*foot around to the (?P<q2>right|left) buttock")
+def heel_to_hip(s, m, t):
+    q = "R" if (m["q"] or m["q2"]).lower() == "right" else "L"
+    k = side(m) if m["s"] else side(m, "s2") if m["s2"] else other(q)
+    s.feet([f"{k}_heel", f"{q}_hip_side", 0.1], [f"{k}_knee_out", "floor"], sides=k)
+    if k == q:  # the foot beside its own hip, as in the hurdler's seat
+        s.feet([f"{k}_heel", f"{q}_hip_side", 0.12], [f"{k}_knee", "floor"], sides=k)
+        s.set(k, hip_flex=70, hip_abd=35, hip_rot=-40, knee_flex=150, ankle_point=45)
+    else:
+        s.set(k, hip_flex=88, hip_abd=0, hip_rot=60, knee_flex=140, ankle_point=40)
+
+
+@rule(r"(?P<s>right|left)? ?foot[^.]{0,45}(outside|outer side) (of )?(the )?(?P<q>right|left) (knee|thigh)|foot[^.]{0,20}outside the (?P<q2>right|left) knee", "sit cross")
+def foot_across(s, m, t):
+    q = "R" if (m["q"] or m["q2"]).lower() == "right" else "L"
+    k = other(q)
+    s.feet([f"{k}_sole", "floor"], [f"{k}_sole", f"xz:{q}_knee_out", 0.12], sides=k)
+    s.set(k, hip_flex=118, hip_abd=-15, hip_rot=10, knee_flex=115, ankle_point=5)
 
 
 @rule(r"soles of the feet together")
@@ -679,7 +705,7 @@ def read(p: dict, library: dict | None = None) -> dict:
                 continue
             if m and (not fam or s.fam in fam) and f(s, m, t) is not False:
                 found = True
-                folded = folded or f in (half_lotus, heel_in, butterfly)
+                folded = folded or f in (half_lotus, heel_in, butterfly, heel_to_hip, foot_across)
         if found:
             hits += 1
         elif PART.search(t):

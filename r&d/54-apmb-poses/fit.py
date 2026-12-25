@@ -120,9 +120,9 @@ def fit_panel(sol, panel, key, cands, keep=5):
     """cands: [{"a", "c", "from"}] solved poses. -> (text result, picture result, pictures)"""
     gray = cv2.imread(str(PANELS / f"{key}.png"), cv2.IMREAD_GRAYSCALE)
     kp, w, size, c = picture_points(panel)
-    img = picture_maps(gray, kp, w, size, c)
+    img = None if panel["upper"] else picture_maps(gray, kp, w, size, c)
     A, R = torch.stack([k["av"] for k in cands]), torch.stack([k["rv"] for k in cands])
-    ranked = fit_camera(sol, A, R, kp, w)
+    ranked = fit_camera(sol, A, R, kp, w, scale=1.3 if panel["upper"] else 0.62)
     text, model = None, None
     for start in ("step", "model"):  # what the instruction alone gives, read by the rules and read by a model
         texts = [r for r in ranked if cands[r[1]]["from"].startswith(start)]
@@ -153,7 +153,7 @@ def fit_panel(sol, panel, key, cands, keep=5):
         k2, w2 = (kp[SWAP], w[SWAP]) if sw else (kp, w)
         tg = (torch.tensor(k2, dtype=T), torch.tensor(w2, dtype=T))
         a, root, cam = sol.run(a0[ii], [con[i] for i in ii], steps=280, kp=tg, cam=torch.stack([starts[i][3] for i in ii]),
-                               root0=torch.stack([R[starts[i][1]] for i in ii]), free=1.35, img=img, even=0.03)  # fmt: skip
+                               root0=torch.stack([R[starts[i][1]] for i in ii]), free=1.1, img=img, even=0.03)  # fmt: skip
         with torch.no_grad():
             q = sol.project(sol.b.coco(*sol.b.fk(a, root)), cam).numpy()
         for n, i in enumerate(ii):
@@ -161,7 +161,9 @@ def fit_panel(sol, panel, key, cands, keep=5):
             hit, err = joint_match(q[n], k2, w2)
             chk = sol.check(a[n : n + 1], root[n : n + 1], cand["c"])[0]
             away = float(((a[n] - a0[i]) / 40).square().mean().sqrt())
-            cost = err * 8 + (1 - hit) + 0.25 * len(physical(chk)) + 0.35 * away + sw * swap_cost(kp, w) + cand.get("late", 0) + (0.45 if cand["from"] == "template" else 0)
+            cost = err * 7 + 0.7 * (1 - hit) + 0.25 * len(physical(chk)) + 0.35 * away + sw * swap_cost(kp, w) + cand.get("late", 0) + (0.45 if cand["from"] == "template" else 0)
+            if cand["from"] != "template" and hit >= 0.6:  # the instruction explains the picture: no need for a bare template
+                cost -= 0.5
             best.append((cost, a[n], root[n], cam[n], sw, cand))
     best.sort(key=lambda b: b[0])
     cost, a, root, cam, sw, cand = best[0]

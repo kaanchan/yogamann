@@ -113,7 +113,8 @@ class Solver:
             if kp is not None:
                 q = self.project(self.b.coco(G, P), cam)
                 d = (q - kp[0]).square().sum(-1)
-                loss = loss + (kp[1] * d / (d + 0.02) * 0.9 + kp[1] * d * 6).sum() * w2d
+                # the detector is sometimes plainly wrong about one limb: far points pull at first, later they are let go
+                loss = loss + (kp[1] * d / (d + (0.02 if k < steps * 0.4 else 0.008)) * 0.9 + (kp[1] * d * 6 if k < steps * 0.4 else 0)).sum() * w2d
                 if img is not None:
                     far, black = img  # map of the distance into the empty paper; places in the black clothes
                     qs = self.project(S, cam, X=self.b.coco(G, P))
@@ -236,7 +237,7 @@ def picture_points(panel: dict):
     p, s = np.array(panel["pts"], float), np.array(panel["score"], float)
     use = list(range(23)) + [100, 121]
     p, s = p[use], np.clip(s[use], 0, 1)
-    w = KW * np.where(s > 0.3, s, 0)
+    w = KW * np.where(s > 0.18, s, 0)
     good = w > 0
     c = (p[good].min(0) + p[good].max(0)) / 2
     size = float(np.ptp(p[good], axis=0).max())
@@ -278,11 +279,11 @@ def joint_match(q, kp, w):
     m = w[5:17] > 0
     if m.sum() < 6:
         return 0.0, 1.0
-    return float((d[m] < 0.08).mean()), float(d[m].mean())
+    return float((d[m] < 0.08).mean()), float(np.minimum(d[m], 0.15).mean())
 
 
-def start_cameras(n=12, pitch=0.3):
-    return torch.tensor([[2 * math.pi * i / n, pitch, math.log(0.62), 0, 0, 1.7] for i in range(n)], dtype=T)
+def start_cameras(n=12, pitch=0.3, scale=0.62):
+    return torch.tensor([[2 * math.pi * i / n, pitch, math.log(scale), 0, 0, 1.7] for i in range(n)], dtype=T)
 
 
 def swap_cost(kp, w):
@@ -292,13 +293,13 @@ def swap_cost(kp, w):
     return 5.0 * max(0.0, float(np.mean(d)) - 0.05) if d else 0.0
 
 
-def fit_camera(sol: Solver, a, root, kp, w, steps=120):
+def fit_camera(sol: Solver, a, root, kp, w, steps=120, scale=0.62):
     """Camera only, pose fixed. a (K, D): K poses x 12 yaws x 2 (left and right names swapped).
     -> list of (cost, k, swapped, cam) sorted by cost."""
     with torch.no_grad():
         X = sol.b.coco(*sol.b.fk(a, root))
     K = a.shape[0]
-    cams = start_cameras().repeat(K * 2, 1).requires_grad_()
+    cams = start_cameras(scale=scale).repeat(K * 2, 1).requires_grad_()
     X = X.repeat_interleave(24, 0)
     t = [torch.tensor(np.asarray(v), dtype=T) for v in (kp, w, kp[SWAP], w[SWAP])]
     sw = torch.arange(K * 24) % 24 >= 12
@@ -308,7 +309,7 @@ def fit_camera(sol: Solver, a, root, kp, w, steps=120):
     for k in range(steps):
         opt.zero_grad()
         d = (sol.project(X, cams) - tgt).square().sum(-1)
-        c = (ww * d / (d + 0.02)).sum(1) + (ww * d).sum(1) * 6
+        c = (ww * d / (d + 0.02)).sum(1) + (ww * d.clamp(max=0.04)).sum(1) * 6
         pen = torch.relu(cams[:, 1] - 0.75).square() * 20 + torch.relu(-0.02 - cams[:, 1]).square() * 20 + (cams[:, 5] - 1.7).square() * 0.3
         (c + pen).sum().backward()
         opt.step()

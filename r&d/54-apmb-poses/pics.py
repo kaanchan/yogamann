@@ -67,11 +67,11 @@ def turn_back(p: np.ndarray, turns: int, w: int, h: int) -> np.ndarray:
     return p
 
 
-def detect(pose, bgr: np.ndarray):
+def detect(pose, bgr: np.ndarray, turns=range(4)):
     """-> (points (133, 2) in pixels of bgr, scores (133,), turns)."""
     h, w = bgr.shape[:2]
     best = None
-    for t in range(4):
+    for t in turns:
         im = np.ascontiguousarray(np.rot90(bgr, t))
         k, s = pose(im, bboxes=[[0, 0, im.shape[1], im.shape[0]]])
         k, s = np.asarray(k[0], float), np.asarray(s[0], float)
@@ -79,6 +79,45 @@ def detect(pose, bgr: np.ndarray):
         if best is None or m > best[3]:
             best = (turn_back(k, t, w, h), s, t, m)
     return best
+
+
+MIRROR = list(range(133))
+for _a, _b in [(1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 16), (17, 20), (18, 21), (19, 22)] + [(91 + i, 112 + i) for i in range(21)]:
+    MIRROR[_a], MIRROR[_b] = _b, _a
+
+
+def without_stripe(gray, k):
+    """Paint the black stripe of the mat white: the detector takes it for an arm or a leg."""
+    dark = cv2.morphologyEx((gray < 90).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(dark)
+    hips, size, out = (k[11] + k[12]) / 2, max(gray.shape), gray.copy()
+    for i in range(1, n):
+        ys, xs = np.nonzero(lab == i)
+        if len(xs) > 150 and np.hypot(xs - hips[0], ys - hips[1]).min() > 0.06 * size:
+            line = cv2.fitLine(np.stack([xs, ys], 1).astype(np.float32), cv2.DIST_L2, 0, 0.01, 0.01).ravel()
+            off = np.abs((xs - line[2]) * line[1] - (ys - line[3]) * line[0])
+            if off.max() * 6 < np.hypot(np.ptp(xs), np.ptp(ys)):  # long and narrow: a stripe, not clothes
+                out[cv2.dilate((lab == i).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 255
+    return out
+
+
+def detect_twice(pose, gray):
+    """The drawing and its mirror image, both without the stripe. Points on which the two disagree lose their weight."""
+    bgr = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+    k0, _, t, _ = detect(pose, bgr)
+    bgr = cv2.cvtColor(without_stripe(gray, k0), cv2.COLOR_GRAY2BGR)
+    k, s, t, m = detect(pose, bgr, [t])
+    q, r, _, m2 = detect(pose, bgr[:, ::-1].copy(), [(4 - t) % 4])
+    q = q[MIRROR]
+    q[:, 0] = bgr.shape[1] - 1 - q[:, 0]
+    r = r[MIRROR]
+    size = np.ptp(k[5:17], axis=0).max() + 1e-6
+    same, cross = np.linalg.norm(k - q, axis=1) / size, np.linalg.norm(k - q[MIRROR], axis=1) / size
+    if np.mean(cross[5:17]) < np.mean(same[5:17]):  # seen from the side the two sides may change names as a whole
+        q, r, same = q[MIRROR], r[MIRROR], cross
+    better = (r > s)[:, None]
+    agree = np.exp(-((same / 0.07) ** 2))
+    return np.where(same[:, None] < 0.07, (k + q) / 2, np.where(better, q, k)), np.maximum(s, r) * np.maximum(agree, 0.35), t, max(m, m2)
 
 
 def load_pose(models: Path):
@@ -108,7 +147,7 @@ if __name__ == "__main__":
                 key = f"{p['order']:03d}-{n}"
                 n += 1
                 cv2.imwrite(str(out / f"{key}.png"), big)
-                k, s, t, m2 = detect(pose, cv2.cvtColor(big, cv2.COLOR_GRAY2BGR))
+                k, s, t, m2 = detect_twice(pose, big)
                 if p["order"] in UPPER:
                     s[11:23] = 0
                 res[key] = dict(upper=p["order"] in UPPER, legs=round(float(np.mean(s[11:17])), 2), order=p["order"], pic=f, size=[big.shape[1], big.shape[0]], turns=t, conf=round(m2, 2),

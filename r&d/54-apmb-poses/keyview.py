@@ -12,8 +12,9 @@ from solve import Solver
 from strip import shade, text
 
 root, sol, rows, yaw = Path(__file__).resolve().parent.parent, Solver(), [], float(sys.argv[2])
+OUT = __import__("os").environ.get("OUT", "work")
 for o in map(int, sys.argv[3:]):
-    d = json.loads((root / f"work/{o:03d}.json").read_text())
+    d = json.loads((root / OUT / f"{o:03d}.json").read_text())
     ims = []
     for k in d["keys"][-4:]:
         c = k["check"]
