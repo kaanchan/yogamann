@@ -113,7 +113,8 @@ BASICS = [dict(b) for b in (
 
 def starts(library):
     """Known poses and a few plain ones, each seen from eight sides."""
-    base = [to_vector(b) for b in ({}, dict(root_pitch=80), dict(root_pitch=-80), *BASICS)] + list(library)
+    plain = [to_vector(b) for b in ({}, dict(root_pitch=80), dict(root_pitch=-80))]
+    base = [*(to_vector(b) for b in BASICS), *plain, *library]
     out = []
     for v in base:
         for yaw in range(0, 360, 45):
@@ -170,7 +171,9 @@ def fit(rig, target, conf, cam, library, coarse=80, fine=350, keep=24, face_seen
         return a.detach(), prop.detach(), t.detach(), E, e
 
     a, prop, t, E, _ = run(a, prop, t, coarse, 4.0, 0.3, False)
-    best = E.argsort()[:keep]
+    # The rough shapes get places of their own: in one common list they once pushed the right squat out of photo 2.
+    n = 8 * len(BASICS)
+    best = torch.cat([E[:n].argsort()[: keep // 2], n + E[n:].argsort()[:keep]])
     a, prop, t, E, _ = run(a[best], prop[best], t[best], fine, 3.0, 0.15, True)
     best = E.argsort()[:6]
     a, prop, t, E, e = run(a[best], prop[best], t[best], 150, 0.8, 0.06, True)

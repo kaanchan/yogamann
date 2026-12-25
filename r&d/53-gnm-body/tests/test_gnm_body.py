@@ -2,6 +2,7 @@
 
     D:/gnm-test/venv/Scripts/python.exe -m pytest "r&d/53-gnm-body/tests" -q
 """
+import json
 import os
 import sys
 from pathlib import Path
@@ -98,6 +99,15 @@ def test_visible_face_must_look_at_the_camera(rig):
     z = {seen: float(fit.points3d(rig, fit.fit(rig, target, conf, cam, [], fine=120, keep=8, face_seen=seen)["angles"], None)[2][rig.idx["head"], 2, 2])
          for seen in (False, True)}  # fmt: skip
     assert z[False] < -0.5 and z[True] > -0.3
+
+
+def test_photo2_squat_is_kept(rig):
+    """Named failure: extra starting shapes pushed the squat out of the search and photo 2 sat on the floor."""
+    pts = json.loads((Path(__file__).parent / "photo2_points.json").read_text())
+    target, conf = (torch.tensor(pts[k], dtype=torch.float64)[fit.KEYS] for k in ("points", "conf"))
+    lib = [to_vector(a) for a in json.loads((Path(__file__).parent / "library.json").read_text()).values()]
+    r = fit.fit(rig, target, conf.clamp(0, 1), fit.camera(*pts["size"]), lib, face_seen=True)
+    assert describe.describe(rig, r["angles"], r["prop"])["name"] == "Skandasana"
 
 
 def test_describer_words(rig):

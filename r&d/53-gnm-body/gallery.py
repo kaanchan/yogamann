@@ -5,6 +5,7 @@ import sys
 import numpy as np
 import torch
 
+from refine import Softener, finish
 from rig import Rig, to_vector
 from studio import WORK, backdrop, render_msi, save_mesh, visible_quads
 
@@ -79,21 +80,23 @@ if __name__ == "__main__":
         render_msi(out, "shapes", size=(1600, 640), samples=64)
         [backdrop(j["out"]) for j in out]
     jobs, vol = [], {}
-    rest = volume(rig.mesh({})[0], tri)
+    rest, soft = volume(rig.mesh({})[0], tri), Softener(rig)
     for name, p in poses.items():
         V, J = rig.mesh(to_vector(p["angles"]))
-        mesh = save_mesh(f"pose_{p['key']}", V, rig.model)
-        vol[name] = round(100 * (volume(V, tri) / rest - 1), 1)
+        done = finish(rig, soft, to_vector(p["angles"]), p["look"][:2], p["look"][2])
+        mesh, raw = save_mesh(f"pose_{p['key']}", done, rig.model), save_mesh(f"raw_{p['key']}", V, rig.model)
+        vol[name] = [round(100 * (volume(x, tri) / rest - 1), 1) for x in (V, done)]
         if "poses" in what:
             y = p["yaw"]
             jobs += [{"mesh": mesh, "out": str(WORK / f"final_{p['key']}_{v}.png"), "yaw": w}
                      for v, w in (("a", y), ("b", y + 90 if y < 50 else y - 75))]  # fmt: skip
         if "close" in what:
             for k, (_, joint, rad, yaw, pitch) in enumerate(CLOSE.get(name, [])):
-                jobs.append({"mesh": mesh, "out": str(WORK / f"close_{p['key']}_{k}.png"), "yaw": yaw, "pitch": pitch,
-                             "focus": J[rig.idx[joint]].tolist(), "radius": rad})  # fmt: skip
+                for kind, m in (("raw", raw), ("new", mesh)):
+                    jobs.append({"mesh": m, "out": str(WORK / f"close_{p['key']}_{k}_{kind}.png"), "yaw": yaw, "pitch": pitch,
+                                 "focus": J[rig.idx[joint]].tolist(), "radius": rad})  # fmt: skip
     (WORK / "volume.json").write_text(json.dumps(vol, indent=1))
     print("volume change %", vol)
     if jobs:
-        render_msi(jobs, "gallery", size=(800, 800), samples=64)
+        render_msi(jobs, "gallery", size=(800, 800), samples=40, subdivide=1)
         [backdrop(j["out"]) for j in jobs]

@@ -51,7 +51,7 @@ def backdrop(png):
 
 
 def render_msi(jobs, name="jobs", size=(640, 640), samples=48, engine="CYCLES", device="GPU",
-               blender=MSI_BLENDER, fetch=True) -> dict:
+               blender=MSI_BLENDER, fetch=True, subdivide=0) -> dict:
     """The same as render(), on the Ubuntu laptop. Files go to /srv/apps/gnm/work and back."""
     remote, moved, back = f"{MSI}/work", [], {}
     for j in jobs:
@@ -62,7 +62,7 @@ def render_msi(jobs, name="jobs", size=(640, 640), samples=48, engine="CYCLES", 
                 back[r[k]] = j[k]
         moved.append(r)
     spec = WORK / f"job_{name}.json"  # own prefix: a job file once overwrote fits.json
-    spec.write_text(json.dumps({"engine": engine, "device": device, "samples": samples, "size": size, "jobs": moved}))
+    spec.write_text(json.dumps({"engine": engine, "device": device, "samples": samples, "size": size, "subdivide": subdivide, "jobs": moved}))
     files = sorted({j["mesh"] for j in jobs}) + [str(spec), str(HERE / "render.py")]
     subprocess.run(["ssh", "msi", f"mkdir -p {remote}"], check=True)
     subprocess.run(["scp", "-q", *files, f"msi:{remote}/"], check=True)
@@ -71,6 +71,7 @@ def render_msi(jobs, name="jobs", size=(640, 640), samples=48, engine="CYCLES", 
            f"flock -w 1800 /srv/apps/gpu.lock {blender} -b --factory-startup -P render.py -- {remote}/job_{name}.json "
            f"> job_{name}.log 2>&1; tail -5 job_{name}.log >&2; cat job_{name}.report.txt")  # fmt: skip
     p = subprocess.run(["ssh", "msi", run], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    spec.with_suffix(".report.txt").write_text(p.stdout, encoding="utf-8")
     times = {}
     for line in p.stdout.splitlines():
         if line.startswith("TIME "):

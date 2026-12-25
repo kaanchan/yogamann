@@ -20,7 +20,10 @@ YAW = {"Tadasana": 0, "Natarajasana": 55}  # turn the dancer so that the raised 
 def meshes():
     from rig import INDEX, Rig, to_vector
 
+    from refine import Softener, finish
+
     rig = Rig()
+    soft = Softener(rig)
     data = json.loads((WORK / "poses.json").read_text())
     keys = []
     for n in ROUTE:
@@ -33,10 +36,15 @@ def meshes():
     from studio import save_mesh
 
     jobs = []
+    place, before = np.zeros(3), None
     for i, a in enumerate(path):
-        V, J = rig.mesh(a)
-        hips = J[rig.idx["hips"]]
-        V = V - [hips[0], 0, hips[2]]
+        V, J = rig.mesh(a, ground=False)
+        V = finish(rig, soft, a)
+        # stands on the right foot up to the middle of the second glide, then on the left; that foot stays put
+        foot = rig.idx["right_foot" if i < 1.5 * (HOLD + STEPS - 1) + HOLD / 2 else "left_foot"]
+        place = -J[rig.idx["hips"]] if before is None else place + before[foot] - J[foot]
+        before = J
+        V = V + [place[0], 0, place[2]]
         jobs.append({"mesh": save_mesh(f"glide_{i:03d}", V, rig.model), "out": str(WORK / f"glide_{i:03d}.png"),
                      "yaw": 0, "pitch": 5, "focus": [0, 0.98, 0], "radius": 1.12})  # fmt: skip
     (WORK / "job_glide.json").write_text(json.dumps({"engine": "CYCLES", "device": "GPU", "samples": 16, "size": [560, 560], "jobs": jobs}))

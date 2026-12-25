@@ -3,7 +3,7 @@
  "questions": [
   {"q": "For pictures of poses?", "tone": "good", "a": "Yes, when we set the pose", "why": "Clean bodies from any side, in any build, easy and hard poses alike. Good for teaching pictures and sheets of poses. Not for close-ups of folded knees, hips or gripping hands. It has no clothes and no hair."},
   {"q": "To guide this repo's mannequin renders?", "tone": "mid", "a": "Likely yes; not tried yet", "why": "A posed body gives exact joints, depth and outline, where today's guide is a flat stick figure that is misread in hard poses. My guess: this is the best use. From photos it works for clear poses; of five photos three came out right."},
-  {"q": "For the dancing Shiva?", "tone": "mid", "a": "As a guide for movement, not as the figure", "why": "The open wish there is the glide from one pose to the next (navaratri-sadhana 210). Blending joint angles gives that with feet and limbs that keep their length; see the short film below. But the model has two arms, no ornaments and no fire, so the painted look must come from elsewhere."}
+  {"q": "For the dancing Shiva?", "tone": "mid", "a": "As a guide for movement, not as the figure", "why": "The open wish there is the glide from one pose to the next (navaratri-sadhana 210). Blending joint angles gives that with limbs that keep their length; see the short film below. The standing foot still slides there and must be pinned. But the model has two arms, no ornaments and no fire, so the painted look must come from elsewhere."}
  ],
  "machines": "Both machines were busy with other work, so the times are rough. Use the MSI for batches: it needs nothing from the laptop.",
  "pictures": {

@@ -188,9 +188,10 @@ class Rig:
                     Q[f"{side}_hand_{f}_{k}"] = rot(2, -x * h("finger_flex"))
         return Q
 
-    def gnm_rotations(self, a: torch.Tensor) -> torch.Tensor:
-        """GNM local rotations as matrices in template axes, (..., 64, 3, 3)."""
+    def gnm_rotations(self, a: torch.Tensor, extra: dict | None = None) -> torch.Tensor:
+        """GNM local rotations as matrices in template axes, (..., 64, 3, 3). extra: {joint index: own turn}."""
         Q = self.local_canonical(a)
+        Q |= {self.names[j]: q for j, q in (extra or {}).items()}
         out = []
         eye = torch.eye(3, dtype=a.dtype).expand(*a.shape[:-1], 3, 3)
         for j, n in enumerate(self.names):
@@ -199,13 +200,13 @@ class Rig:
             out.append(Zp.T @ Q[n] @ self.Z[j] if n in Q else eye if n.endswith("_eye") else Zp.T @ self.Z[j] + 0 * eye)
         return torch.stack(out, -3)
 
-    def forward(self, a: torch.Tensor, proportions: torch.Tensor | None = None):
+    def forward(self, a: torch.Tensor, proportions: torch.Tensor | None = None, extra: dict | None = None):
         """-> (joints (..., 64, 3), COCO points {index: (..., 3)}, bone orientations)."""
         J = self.J0
         if proportions is not None:
             k = proportions.shape[-1]
             J = J + torch.einsum("...z,zjx->...jx", proportions, self.skel[:k])
-        R = self.gnm_rotations(a)
+        R = self.gnm_rotations(a, extra)
         G, P = [], []
         for j, p in enumerate(self.parents):
             if p < 0:
@@ -223,7 +224,7 @@ class Rig:
         return torch.stack(P, -2), pts, torch.stack(G, -3)
 
     # ---- full mesh -----------------------------------------------------------
-    def mesh(self, angles: dict | torch.Tensor, proportions=None, identity=None, ground=True):
+    def mesh(self, angles: dict | torch.Tensor, proportions=None, identity=None, ground=True, extra=None, expression=None):
         """Named angles -> (vertices (V, 3), joints (64, 3)) from GNM itself."""
         from scipy.spatial.transform import Rotation
 
@@ -235,11 +236,11 @@ class Rig:
             p = np.asarray(torch.as_tensor(proportions).detach(), np.float32)
             z[: len(p)] = p
             ident[: self.n_skel] += z @ m.skeletal_pca_mapping
-        R = self.gnm_rotations(a.detach()).numpy()
+        R = self.gnm_rotations(a.detach(), extra).numpy()
         axis_angle = Rotation.from_matrix(R).as_rotvec().astype(np.float32)
         bone = m.world_aligned_to_bone_aligned_rotations(axis_angle)
-        V = np.asarray(m(identity=ident, rotations=np.asarray(bone, np.float32)))
-        joints = self.forward(a.detach(), None if proportions is None else torch.as_tensor(proportions).double())[0]
+        V = np.asarray(m(identity=ident, expression=expression, rotations=np.asarray(bone, np.float32)))
+        joints = self.forward(a.detach(), None if proportions is None else torch.as_tensor(proportions).double(), extra)[0]
         joints = joints.numpy()
         if ground:
             y = V[:, 1].min()

@@ -99,6 +99,9 @@ def load(path):
     me.update()
     o = bpy.data.objects.new("body", me)
     me.materials.append(CLAY)
+    if cfg.get("subdivide"):  # rounder outlines; the model's own points stay where they are up to a millimetre or so
+        mod = o.modifiers.new("round", "SUBSURF")
+        mod.levels = mod.render_levels = cfg["subdivide"]
     scene.collection.objects.link(o)
     return o, v
 

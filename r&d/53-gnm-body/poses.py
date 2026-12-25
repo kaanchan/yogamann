@@ -23,7 +23,7 @@ POSES = {
         a=dict(L_hip_flex=42, L_hip_abd=48, L_hip_rot=75, L_knee_flex=135, L_ankle_point=30, arm_abd=168, clav_up=22,
                elbow_flex=12, arm_rot=20),
         floor={k: v for k, v in FEET.items() if k.startswith("right")},
-        near=[("left_foot", "right_leg|right_knee|0.72", (0.085, 0, 0.0)),
+        near=[("left_foot", "right_leg|right_knee|0.55", (0.085, 0, 0.0)),
               (LH, RH, (0.045, 0, 0))]),
     "Trikonasana": dict(
         level="easy", yaw=5,
@@ -96,6 +96,19 @@ POSES = {
 }  # fmt: skip
 
 
+# Hand shapes (left, right) and eyes, see refine.HANDS
+LOOKS = {
+    "Tadasana": ("relaxed", "relaxed", "open"), "Vrikshasana": ("straight", "straight", "open"),
+    "Trikonasana": ("straight", "relaxed", "open"), "Virabhadrasana 2": ("straight", "straight", "open"),
+    "Utkatasana": ("straight", "straight", "open"), "Adho Mukha Svanasana": ("flat", "flat", "open"),
+    "Padmasana": ("chin", "chin", "closed"), "Paschimottanasana": ("grip", "grip", "closed"),
+    "Bhujangasana": ("flat", "flat", "open"), "Dhanurasana": ("grip", "grip", "open"),
+    "Sarvangasana": ("relaxed", "relaxed", "closed"), "Shirshasana": ("clasp", "clasp", "closed"),
+    "Bakasana": ("flat", "flat", "open"), "Natarajasana": ("chin", "grip", "open"),
+    "Ananda Tandava (dancing Shiva, two arms)": ("drop", "straight", "open"),
+}  # fmt: skip
+
+
 def settle(rig: Rig, pose: dict, steps=350):
     """-> (angles vector, largest contact error in metres)."""
     a0 = to_vector(pose["a"])
@@ -140,9 +153,11 @@ if __name__ == "__main__":
     import json
     import sys
 
+    from refine import Softener, finish
     from studio import WORK, backdrop, render_msi, save_mesh, sheet
 
     rig, only = Rig(), sys.argv[1:]
+    soft = Softener(rig)
     store = WORK / "poses.json"
     done = json.loads(store.read_text()) if store.exists() else {}
     jobs = []
@@ -151,14 +166,14 @@ if __name__ == "__main__":
             continue
         a, err = settle(rig, p)
         key = name.split(" (")[0].replace(" ", "-").lower()
-        done[name] = {"key": key, "level": p["level"], "contact_error_mm": round(err * 1000), "angles": to_dict(a), "yaw": p["yaw"]}
+        done[name] = {"key": key, "level": p["level"], "contact_error_mm": round(err * 1000), "angles": to_dict(a), "yaw": p["yaw"], "look": LOOKS[name]}
         print(f"{name}: worst contact {err * 1000:.0f} mm; largest change "
               + ", ".join(f"{NAMES[i]} {float(a[i] - to_vector(p['a'])[i]):+.0f}" for i in (a - to_vector(p["a"])).abs().argsort(descending=True)[:4].tolist()))
-        mesh = save_mesh(f"pose_{key}", rig.mesh(a)[0], rig.model)
+        mesh = save_mesh(f"pose_{key}", finish(rig, soft, a, LOOKS[name][:2], LOOKS[name][2]), rig.model)
         for v, yaw in (("a", p["yaw"]), ("b", p["yaw"] + 90 if p["yaw"] < 50 else p["yaw"] - 75)):
             jobs.append({"mesh": mesh, "out": str(WORK / f"pose_{key}_{v}.png"), "yaw": yaw})
     store.write_text(json.dumps(done, indent=1))
-    render_msi(jobs, "poses_draft", size=(640, 640), samples=24)
+    render_msi(jobs, "poses_draft", size=(640, 640), samples=16, subdivide=1)
     for j in jobs:
         backdrop(j["out"])
     for k in range(0, len(jobs), 12):
