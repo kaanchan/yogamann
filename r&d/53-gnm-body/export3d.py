@@ -81,12 +81,19 @@ def close_ups(rig, V, tri, angles, joints):
 
     out = {}
     for n, (focus, d, r) in wish.items():
+        true = np.array(d, float)  # where the part itself looks; the camera has to stay above the floor
         d = np.array([d[0], max(d[1], 0.02), d[2]], float)
         d /= np.linalg.norm(d)
         near = [d, *sorted(ring, key=lambda c: -c @ d)]
-        near = [c for c in near if c @ d > (0.35 if n == "face" else -0.2)]  # never the back of the head
-        free = [share(focus, c, r) for c in near]
-        k = max(range(len(near)), key=lambda i: free[i] + 0.25 * near[i] @ d)
+        near = [c for c in near if (c @ true > 0 if n == "face" else c @ d > -0.2)]  # never the back of the head
+        free = []
+        for c in near:  # from the wished side outward; the first good one is taken
+            free.append(share(focus, c, r))
+            if free[-1] > 0.85:
+                break
+        if not free:
+            continue
+        k = max(range(len(free)), key=lambda i: free[i] + 0.25 * near[i] @ d)
         best = near[k]
         if free[k] < 0.5:
             print("   hidden:", n, round(free[k], 2))
