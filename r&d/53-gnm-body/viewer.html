@@ -143,7 +143,7 @@ const VIEWS={Front:[0,6],Side:[90,6],Back:[180,6],Top:[0,88]};
 const PARTS={Face:"face","Left hand":"left hand","Right hand":"right hand","Left foot":"left foot","Right foot":"right foot"};
 function look(name,jump){const c=current;if(!c)return;
   if(VIEWS[name])return turnTo(...VIEWS[name],fitDist(c.radius),c.center,jump);
-  if(PARTS[name]){const v=c.info.views[PARTS[name]];return turnTo(v.yaw,v.pitch,fitDist(v.r),v.at,jump)}
+  if(PARTS[name]&&c.info.views[PARTS[name]]){const v=c.info.views[PARTS[name]];return turnTo(v.yaw,v.pitch,fitDist(v.r),v.at,jump)}
   turnTo(c.yaw,8,fitDist(c.radius),c.center,jump)}
 
 // ---- loading: one figure in memory at a time
@@ -155,7 +155,7 @@ const GNM=window.GNM={
     const S=refine(topo,P,3,true),N=normals(S,topo.idx),D=refine(topo,C,2,false),up=(b,d)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW)};
     gl.bindVertexArray(null);up(buf.p,S);up(buf.n,N);up(buf.c,D);
     const center=[0,1,2].map(k=>(lo[k]+hi[k])/2);let r=0;for(let i=0;i<n;i++)r=Math.max(r,Math.hypot(P[i*3]-center[0],P[i*3+1]-center[1],P[i*3+2]-center[2]));
-    const meta=POSES.find(p=>p.key===key),first=!current;current={key,info,center,radius:r*1.06,yaw:meta.yaw};floorShadow(P,center);
+    const meta=POSES.find(p=>p.key===key),first=!current;current={key,info,center,radius:r*1.06,yaw:meta.yaw};for(const b of document.querySelectorAll("#bar button"))b.hidden=!!PARTS[b.textContent]&&!info.views[PARTS[b.textContent]];floorShadow(P,center);
     look(new URLSearchParams(location.search).get("view")||"",first||cv.dataset.jump)}};
 function script(src){const s=document.createElement("script");s.src=src;s.onload=()=>s.remove();s.onerror=()=>still(wanted,"The 3D file could not be read");document.head.append(s)}
 const load=key=>script(key+".js");

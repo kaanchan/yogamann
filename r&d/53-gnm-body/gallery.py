@@ -54,6 +54,7 @@ def volume(V, triangles):
 
 if __name__ == "__main__":
     rig, what = Rig(), sys.argv[1:] or ["shapes", "poses", "close"]
+    only = [w for w in what if w not in ("shapes", "poses", "close", "meshes")]  # further words: beginnings of pose names
     poses = json.loads((WORK / "poses.json").read_text())
     out, facts = [], {}
     skin = visible_quads(rig.model)
@@ -86,6 +87,8 @@ if __name__ == "__main__":
         done = finish(rig, soft, to_vector(p["angles"]), p["look"][:2], p["look"][2])
         mesh, raw = save_mesh(f"pose_{p['key']}", done, rig.model), save_mesh(f"raw_{p['key']}", V, rig.model)
         vol[name] = [round(100 * (volume(x, tri) / rest - 1), 1) for x in (V, done)]
+        if only and not name.startswith(tuple(only)):
+            continue
         if "poses" in what:
             y = p["yaw"]
             jobs += [{"mesh": mesh, "out": str(WORK / f"final_{p['key']}_{v}.png"), "yaw": w}

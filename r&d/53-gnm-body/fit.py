@@ -2,7 +2,7 @@
 
 The picture gives no depth. What decides it here: joint limits, a pull toward the standing
 rest pose, bone lengths that must stay human, and trying many starts. A small error in
-pixels therefore does NOT prove that the depth is right; test_fit.py and `selftest` measure that
+pixels therefore does NOT prove that the depth is right; `selftest` measures that
 on bodies whose true pose is known.
 
     python fit.py photos      fit every picture in work/points.json -> work/fits.json
@@ -248,7 +248,7 @@ def selftest_one(rig, name, truth, yaw, noise_px=3.0, seed=0, library=None):
 if __name__ == "__main__":
     torch.set_num_threads(int(os.environ.get("GNM_THREADS", 4)))
     rig, what, only = Rig(), sys.argv[1], sys.argv[2:]
-    tag = os.environ.get("GNM_TAG", "")  # own file per process; merge.py joins them
+    tag = os.environ.get("GNM_TAG", "")  # own file per process; join the files afterwards
     store = WORK / ({"photos": "fits", "selftest": "selftest"}[what] + tag + ".json")
     done = json.loads(store.read_text()) if store.exists() else {}
     if what == "photos":

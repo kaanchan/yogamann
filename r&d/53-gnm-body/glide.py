@@ -37,6 +37,7 @@ def meshes():
 
     jobs = []
     place, before = np.zeros(3), None
+    lo, hi = np.full(3, 9.0), np.full(3, -9.0)
     for i, a in enumerate(path):
         V, J = rig.mesh(a, ground=False)
         V = finish(rig, soft, a)
@@ -46,7 +47,12 @@ def meshes():
         before = J
         V = V + [place[0], 0, place[2]]
         jobs.append({"mesh": save_mesh(f"glide_{i:03d}", V, rig.model), "out": str(WORK / f"glide_{i:03d}.png"),
-                     "yaw": 0, "pitch": 5, "focus": [0, 0.98, 0], "radius": 1.12})  # fmt: skip
+                     "yaw": 0, "pitch": 5})
+        lo, hi = np.minimum(lo, V.min(0)), np.maximum(hi, V.max(0))
+    # one still camera that sees the whole way, also where the dancer steps toward it
+    for j in jobs:
+        j.update(focus=((lo + hi) / 2).tolist(), radius=float(np.linalg.norm(hi - lo) / 2))
+    print("room", lo.round(2), hi.round(2))
     (WORK / "job_glide.json").write_text(json.dumps({"engine": "CYCLES", "device": "GPU", "samples": 16, "size": [560, 560], "jobs": jobs}))
     print(len(jobs), "frames")
 

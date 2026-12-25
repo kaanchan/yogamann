@@ -35,7 +35,7 @@ summary{cursor:pointer;color:var(--clay)}
 </head>
 <body><main>
 <h1>Google's body model on yoga poses</h1>
-<p class="lead">It holds all [[nposes]] yoga poses we set, the lotus and the headstand too. It cannot read a pose from a photo by itself, so we built that step: four of five photos match from the camera's side, but only two of them are also right when you walk around the body.</p>
+<p class="lead">It holds all [[nposes]] yoga poses we set, the lotus and the headstand too. It cannot read a pose from a photo by itself, so we built that step: four of five photos match from the camera's side, but only two of them also look believable when you walk around the body.</p>
 <p class="lead"><a href="3d/index.html"><b>Turn all [[nposes]] poses in 3D</b></a>, with close-ups of face, hands and feet.</p>
 <div class="hero">@@HERO@@</div>
 
@@ -52,12 +52,12 @@ summary{cursor:pointer;color:var(--clay)}
 @@OTHERS@@
 
 <h2>How far off is the depth?</h2>
-<p>We took poses whose true shape we know, turned them into flat points, fitted them again and compared in space. The fit never got the answer as a starting pose.</p>
+<p>We took poses whose true shape we know, turned them into flat points, fitted them again and compared in space, after lining up turn, size and place. The fit never got the answer as a starting pose.</p>
 <p><b>Joints end up [[cm3]] cm from the truth on average ([[mean3]]% of body height, middle value [[median3]]%).</b> In [[bad3]] of [[n3]] views it is over 6%: there the picture fits and the body is wrong. This is with nearly perfect points; real photos will do worse.</p>
 <div class="scroll"><table><tr><th>Pose</th><th>Seen from 20° to the side</th><th>Seen from 65° to the side</th><th>Error in the picture</th></tr>@@TABLE@@</table></div>
 
 <h2>The describer</h2>
-<p>Rules turn the joint angles into words and a name. I wrote my own label for each picture before it ran. Of [[named]] pictures with a named pose it found [[right]]; for the others it said "unknown". Wrong names: [[wrong]]. Of [[facts]] checked facts (knees, spine, what carries the body) [[facts_ok]] are right.</p>
+<p>Rules turn the joint angles into words and a name. I wrote my own label for each picture before it ran. Of [[named]] pictures with a named pose it found [[right]]; for the others it said "unknown". Wrong names: [[wrong]]. Of [[facts]] checked facts (knees, spine, what carries the body) [[facts_ok]] are right; an extra part on the floor is not counted as a fault.</p>
 <p class="m">One rule was mended after a first run called a cobra Tadasana. The name rules and the starting shapes of the fit were written by someone who had seen these pictures, so new pictures will do worse.</p>
 
 <h2>The body alone</h2>

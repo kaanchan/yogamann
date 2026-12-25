@@ -39,10 +39,10 @@ def layout(model):
     return used, new[q].astype(np.uint16), code[used]
 
 
-def visible(tree, V, tri, focus, d, reach=2.5):
+def visible(tree, V, tri, focus, d, reach=2.5, gap=0.11):
     """Is the way from the focus out to the camera free? Moeller-Trumbore against all triangles."""
     a, e1, e2 = tree
-    o = focus + d * 0.11
+    o = focus + d * gap
     h = np.cross(d, e2)
     det = (e1 * h).sum(1)
     ok = abs(det) > 1e-12
@@ -70,11 +70,27 @@ def close_ups(rig, V, tri, angles, joints):
     a, b, c = (V[tri[:, k]] for k in range(3))
     tree = (a, b - a, c - a)
     ring = [np.array([np.sin(y) * np.cos(p), np.sin(p), np.cos(y) * np.cos(p)]) for p in np.radians([5, 25, 50, 75]) for y in np.radians(range(0, 360, 24))]
+
+    def share(focus, d, r):
+        """How much of the disc that the camera looks at is free: nine lines of sight."""
+        x = np.cross([0, 1, 0], d)
+        x /= np.linalg.norm(x)
+        y = np.cross(d, x)
+        spots = [focus] + [focus + r * 0.4 * (np.cos(t) * x + np.sin(t) * y) for t in np.arange(8) * np.pi / 4]
+        return sum(visible(tree, V, tri, s, d) for s in spots) / 9
+
     out = {}
     for n, (focus, d, r) in wish.items():
         d = np.array([d[0], max(d[1], 0.02), d[2]], float)
         d /= np.linalg.norm(d)
-        best = next((c for c in [d, *sorted(ring, key=lambda c: -c @ d)] if visible(tree, V, tri, focus, c)), d)
+        near = [d, *sorted(ring, key=lambda c: -c @ d)]
+        near = [c for c in near if c @ d > (0.35 if n == "face" else -0.2)]  # never the back of the head
+        free = [share(focus, c, r) for c in near]
+        k = max(range(len(near)), key=lambda i: free[i] + 0.25 * near[i] @ d)
+        best = near[k]
+        if free[k] < 0.5:
+            print("   hidden:", n, round(free[k], 2))
+            continue  # the viewer shows no button for it
         out[n] = {"at": np.round(focus, 3).tolist(), "yaw": round(float(np.degrees(np.arctan2(best[0], best[2]))), 1),
                   "pitch": round(float(np.degrees(np.arcsin(best[1]))), 1), "r": r}  # fmt: skip
     return out

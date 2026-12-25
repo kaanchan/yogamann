@@ -24,7 +24,7 @@ POSES = {
                elbow_flex=12, arm_rot=20),
         floor={k: v for k, v in FEET.items() if k.startswith("right")},
         near=[("left_foot", "right_leg|right_knee|0.55", (0.085, 0, 0.0)),
-              (LH, RH, (0.045, 0, 0))]),
+              (LH, RH, (0.047, 0, 0)), ("left_hand_middle_3", "right_hand_middle_3", (0.029, 0, 0)), ("left_hand", "right_hand", (0.06, 0, 0))]),
     "Trikonasana": dict(
         level="easy", yaw=5,
         a=dict(root_roll=48, spine_side=-18, R_hip_abd=78, R_hip_rot=80, L_hip_abd=-18, L_hip_rot=12, arm_abd=88,
@@ -70,7 +70,7 @@ POSES = {
         level="hard", yaw=70,
         a=dict(root_pitch=183, spine_flex=36, neck_flex=54, ankle_point=40, arm_flex=-40, elbow_flex=105, wrist_pron=-40),
         floor={"left_elbow": 0.04, "right_elbow": 0.04, "head": 0.07, "neck": 0.065},
-        near=[(LH, "spine_1", (0.075, 0.03, 0.135)), (RH, "spine_1", (-0.075, 0.03, 0.135))]),
+        near=[(LH, "spine_1|spine_2|0.5", (0.085, 0.0, 0.135)), (RH, "spine_1|spine_2|0.5", (-0.085, 0.0, 0.135))]),
     "Shirshasana": dict(
         level="hard", yaw=60,
         a=dict(root_pitch=180, spine_flex=14, arm_flex=140, elbow_flex=115, arm_rot=15, clav_up=20, ankle_point=40, wrist_pron=0),
@@ -81,12 +81,13 @@ POSES = {
         a=dict(root_pitch=95, hip_flex=130, hip_abd=32, hip_rot=20, knee_flex=145, spine_flex=38, neck_flex=-45, arm_flex=75,
                elbow_flex=40, wrist_flex=-80, wrist_pron=80, thumb_out=45, ankle_point=40),
         floor=HANDS,
-        near=[("left_knee", "left_arm|left_elbow|0.75", (0.0, 0.07, -0.06)), ("right_knee", "right_arm|right_elbow|0.75", (0.0, 0.07, -0.06))]),
+        near=[("left_knee", "left_arm|left_elbow|0.75", (0.0, 0.07, -0.06)), ("right_knee", "right_arm|right_elbow|0.75", (0.0, 0.07, -0.06)),
+              ("left_foot", "right_foot", (0.21, 0, 0))]),
     "Natarajasana": dict(
         level="hard", yaw=80,
         a=dict(root_pitch=38, L_hip_flex=38, R_hip_flex=-42, R_knee_flex=100, spine_flex=-45, neck_flex=-10, L_arm_flex=140,
                R_arm_flex=-75, R_ankle_point=30),
-        floor={k: v for k, v in FEET.items() if k.startswith("left")}, near=[(RH, "right_foot", (0, 0.03, 0.02))]),
+        floor={k: v for k, v in FEET.items() if k.startswith("left")}, near=[(RH, "right_foot", (-0.045, 0.03, 0.0))]),
     "Ananda Tandava (dancing Shiva, two arms)": dict(
         level="hard", yaw=0,
         a=dict(R_hip_flex=40, R_hip_abd=40, R_hip_rot=68, R_knee_flex=66, R_ankle_point=-15, L_hip_flex=104, L_hip_abd=-22, L_hip_rot=45,

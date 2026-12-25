@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 WORK = Path(os.environ.get("GNM_WORK", "D:/gnm-test/work"))
 PAGE = Path("D:/projects-data/yogamann/gnm")
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe"
-QUEUE = "C:/Users/kaanchan/Projects/GitHub/repos/kaanchan/mooladhara/scripts/gpu-queue.py"
+QUEUE = str(Path.home()) + "/Projects/GitHub/repos/kaanchan/mooladhara/scripts/gpu-queue.py"
 
 
 def visible_quads(model) -> np.ndarray:

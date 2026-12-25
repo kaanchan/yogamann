@@ -194,3 +194,25 @@ def test_close_up_camera_avoids_what_stands_in_front():
     tree = (V[[0]], V[[1]] - V[[0]], V[[2]] - V[[0]])
     assert not visible(tree, V, None, np.zeros(3), np.array([0, 0, 1.0]))
     assert visible(tree, V, None, np.zeros(3), np.array([0, 0, -1.0]))
+
+
+def test_close_up_without_free_view_gets_no_button(rig):
+    """Named failure: the face button of the seated forward bend showed only arms and legs."""
+    from export3d import close_ups
+
+    a = to_vector({})
+    V, J = rig.mesh(a)
+    q = np.asarray(rig.model.quads)
+    tri = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+    assert "face" in close_ups(rig, V, tri, a, J)
+    c = J[rig.idx["head"]]  # a closed box around the head
+    box = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * 0.24 + c
+    f = np.array([[0, 1, 3], [0, 3, 2], [4, 5, 7], [4, 7, 6], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 3, 7], [1, 7, 5]])
+    assert "face" not in close_ups(rig, np.r_[V, box], np.r_[tri, f + len(V)], a, J)
+
+
+def test_legs_on_the_floor_count_beside_the_pelvis():
+    """Named failure: the label 'hands and legs' could never be right once the pelvis was on the floor too."""
+    want = ["hands", "legs"]
+    assert describe.support_right(want, ["feet", "hands", "knees", "pelvis"])
+    assert not describe.support_right(want, ["feet", "knees", "pelvis"])

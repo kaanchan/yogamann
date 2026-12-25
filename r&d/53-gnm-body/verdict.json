@@ -5,7 +5,7 @@
    "q": "For pictures of poses?",
    "tone": "good",
    "a": "Yes, when we set the pose",
-   "why": "Clean bodies from any side, in any build, easy and hard poses alike, and you can turn them in 3D. Good for teaching pictures and sheets of poses. Tight folds (hip, crow wrist) still look thin up close. It has no clothes and no hair."
+   "why": "Clean bodies from any side, easy and hard poses alike, and you can turn them in 3D. Good for teaching pictures and sheets of poses. Other builds work too, but were tried only standing and in Virabhadrasana 2. Tight folds (hip, crow wrist) still look thin up close. It has no clothes and no hair."
   },
   {
    "q": "To guide this repo's mannequin renders?",
@@ -22,11 +22,11 @@
  ],
  "machines": "Both machines were busy with other work, so the times are rough. Use the MSI for batches: it needs nothing from the laptop.",
  "pictures": {
-  "photo1": "Good from the camera. From the side the legs cross and one hand stands far out: the photo does not show that depth, so the fit guessed.",
+  "photo1": "Good from the camera, though the hands hang below the mat. From the side the legs cross and one hand stands far out: the photo does not show that depth, so the fit guessed.",
   "photo2": "Very good. Arms, legs and head all sit right, and the squat is also believable from the side.",
-  "photo3": "Good from the camera, and it now faces the right way (before a rule for visible faces was added it faced away). From the side the trunk is folded too far, and the legs lie beside the arm instead of wrapping around it.",
-  "photo4": "Legs and trunk are close. The arms are wrong: the far elbow is hidden behind the head and the detector puts it on the chest.",
-  "photo5": "Very good, also from the side. The best of the ten.",
+  "photo3": "Good from the camera, though the hands hang a little below the mat. It now faces the right way (before a rule for visible faces was added it faced away). From the side the trunk is folded too far, and the legs lie beside the arm instead of wrapping around it.",
+  "photo4": "The legs are close. The arms are wrong: the far elbow is hidden behind the head and the detector puts it on the chest. The trunk is too wide and straight instead of arched, and from the side it leans far back.",
+  "photo5": "Very good, also believable from the side.",
   "wood1": "Good from the camera. From the side the body leans, which the picture cannot tell.",
   "wood2": "The outline is very good. The picture is taken from above and our camera is assumed level, so the body seems to hang in the air instead of sitting.",
   "draw": "Limbs sit on the drawing. The trunk bulges upward: a doll has a stiff trunk, the model bends its spine instead.",
@@ -35,7 +35,7 @@
  },
  "poses": {
   "Tadasana": "Clean.",
-  "Vrikshasana": "Good; the foot rests against the standing leg.",
+  "Vrikshasana": "Good; the foot rests against the standing leg. The palms almost touch.",
   "Trikonasana": "Very good.",
   "Virabhadrasana 2": "Very good.",
   "Utkatasana": "Good.",
@@ -44,10 +44,10 @@
   "Paschimottanasana": "Reads well, and the hands now hold the feet. Belly and thighs meet in a hard fold.",
   "Bhujangasana": "Good.",
   "Dhanurasana": "Good line; the hands hold the ankles.",
-  "Sarvangasana": "Good; the hands lie on the back. Some fingertips still sink in.",
+  "Sarvangasana": "Good; the hands lie on the back. The body is turned a few degrees.",
   "Shirshasana": "Good and nearly straight, fingers clasped behind the head.",
   "Bakasana": "Good; the knees touch the arms. Sharp fold at the wrist.",
-  "Natarajasana": "Very good.",
+  "Natarajasana": "Very good; the hand holds the ankle.",
   "Ananda Tandava (dancing Shiva, two arms)": "The pose is clear with two of the four arms."
  },
  "close": {

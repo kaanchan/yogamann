@@ -23,7 +23,7 @@ Result page: `D:/projects-data/yogamann/gnm/index.html`.
   `refine.py` makes joints rounder but does not bring volume back (forward bend -7.2% raw, -11.0% finished).
 - Google's mesh has no separate toes, and one toe joint per foot. `refine.toes()` shapes five simple toes.
 - Photo fits: body error 0.36 to 1.02% of height on the five photos, measured against the detector's points. Four match
-  from the camera, two (photo2, photo5) also from the side.
+  from the camera, two (photo2, photo5) also look believable from the side.
 - Depth, 30 views of known poses: mean joint error 8.2 cm = 4.8% of height, median 3.0%, 9 views over 6%.
 - Describer: 5 of 8 named pictures named rightly, no wrong name. Its rules were written knowing these pictures.
 

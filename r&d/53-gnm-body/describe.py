@@ -109,6 +109,11 @@ def spine_word(deg):
     return "forward" if deg > 20 else "back" if deg < -20 else "neutral"
 
 
+def support_right(want, got):
+    """"legs" is the short word for feet and knees; an extra contact is not counted as a fault (the page says so)."""
+    return set(want) <= set(got) | ({"legs"} if {"feet", "knees"} <= set(got) or "legs" in got else set())
+
+
 def support_groups(s):
     g = {k for n in s for k, m in (("feet", ("foot", "toes")), ("hands", ("hand",)), ("knees", ("knee",)), ("pelvis", ("pelvis",)),
                                    ("head", ("head",)), ("elbows", ("elbow",))) if n.endswith(m)}  # fmt: skip
@@ -160,7 +165,7 @@ def check(d: dict, label: dict) -> dict:
     f, want = d["features"], label["facts"]
     got = {"left_knee": bend_word(f["left_knee"]), "right_knee": bend_word(f["right_knee"]), "spine": spine_word(f["spine"]),
            "support": support_groups(f["support"])}  # fmt: skip
-    ok = {k: set(want[k]) <= set(got[k]) if k == "support" else got[k] == want[k] for k in want}
+    ok = {k: support_right(want[k], got[k]) if k == "support" else got[k] == want[k] for k in want}
     return {"facts_right": ok, "facts_seen": got, "name_right": d["name"] == label["name"]}
 
 
