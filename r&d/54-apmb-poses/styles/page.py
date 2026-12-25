@@ -8,7 +8,7 @@ from PIL import Image
 
 out, dest, times = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 (dest / "img").mkdir(parents=True, exist_ok=True)
-LOOKS = [("book", "Book line", "good", "Black line that swells on the shadow side, black vest and shorts, short hair, mat with stripe. Closest to the book. Steady in film: every line comes from the body."),
+LOOKS = [("book", "Book line", "good", "Black line that swells on the shadow side, black shorts and black top with short cap sleeves (the book's is sleeveless), short hair, mat with stripe. Closest to the book. Every line is computed from the body; in the three worst frames of a one-frame-change test (the fast arm swing) no line drops out."),
          ("xray", "X-ray", "good", "Skeleton inside a clear body: hips, spine and knees read at once. The bones are simple shapes (no finger bones, plain ribs), not anatomy."),
          ("paper", "Layered paper", "usable", "Calm and clear. Where one leg hides the other, the two tones and the small shadow separate them only weakly."),
          ("clay", "Clay", "usable", "Good for volume and balance; least 'designed' of the six."),
@@ -65,7 +65,7 @@ for k, t in (("book", "Book line"), ("xray", "X-ray")):
         html.append(f"<h2>The 12 steps, {t}</h2><div class=g>" + "".join(fig(f"{k}-{i:02d}", f"Step {i}") for i in range(1, 13)) + "</div>")
 html.append("<h2>Computing time (1600x1200, one graphics card GTX 1060)</h2><table><tr><th>Look</th><th>per picture</th>"
             "<th>242 practices, 1 picture each</th><th>242 practices, 12 pictures each</th></tr>" + "".join(rows) + "</table>"
-            "<p>Includes Blender's start in each batch. Solving the poses is not included.</p>")
+            "<p>From the run that waited least for the shared graphics card, two compositing processes, Blender's start included. Solving the poses is not included. The film (1842 frames, 61 s, 1280x960) took about 39 minutes of work, 1.3 s a frame, plus waiting for the card.</p>")
 html.append("""<h2>What still needs a hand</h2><ul>
 <li>Poses: the other job solves them; each new practice must be solved and checked before any look is worth making.</li>
 <li>Hands and feet: fingers follow the hand as one piece (no grasps or mudras), so hand pictures are not possible yet.</li>
@@ -74,7 +74,7 @@ html.append("""<h2>What still needs a hand</h2><ul>
 <li>One camera (side view): front or top views must be chosen per practice by a person.</li>
 <li>Sign-off of every picture by a person.</li></ul>
 <h2>Licence of the body model</h2>
-<p>GNM (Google) is Apache 2.0; its README.md says it is "suitable for both non-commercial and commercial applications". No separate terms for the body weights were found in the repository. Pictures made with it may be published and sold on that basis; this is a reading of the licence, not legal advice.</p>""")
+<p>GNM (Google): the LICENSE file is Apache 2.0, and README.md says it is "suitable for both non-commercial and commercial applications". No separate terms for the body weights were found in the repository. Pictures made with it may be published and sold on that basis; this is a reading of the licence, not legal advice.</p>""")
 (dest / "index.html").write_text("\n".join(html), encoding="utf-8")
 size = sum(f.stat().st_size for f in dest.rglob("*") if f.is_file())
 print(dest / "index.html", f"{size / 1e6:.1f} MB")
