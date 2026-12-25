@@ -48,6 +48,8 @@ def ready(sol):
     """Adds the finger place and the natural heights of the resting places (from the standing body)."""
     b = sol.b
     sol.hand = flat_hands(sol)
+    k, _ = b.sites["chin"]
+    b.sites["chin"] = (k, torch.tensor([0, 1.496, 0.137], dtype=T) - b.J0k[k])  # the point of the chin; the old place was the lower lip
     a = torch.zeros(1, len(NAMES))
     G, P = b.fk(a, torch.zeros(1, 3))
     y0 = b.skin(G, P)[0, :, 1].min()
@@ -257,7 +259,7 @@ def solve_keys(sol, ways=(1.05, 1.15, 1.25, 1.35, 1.45), steps=700):
 def main_keys(out):
     sol = ready(Solver(Body(fingers=True)))
     t = time.time()
-    ways = (1.14,)
+    ways = (1.15,)
     ks, a, root, err = solve_keys(sol, ways)
     cost = []
     for i, L in enumerate(ways):
@@ -280,6 +282,43 @@ def draw(sol, a, root, ks, out, cols=6, n=330):
     ims = [text(shade(sol, a[i], root[i], yaw=-np.pi / 2 + 0.35, pitch=0.2, n=n), f"{i} step {k[1]} {k[0]}") for i, k in enumerate(ks)]
     ims += [np.full_like(ims[0], 255)] * (-len(ims) % cols)
     cv2.imwrite(out, np.vstack([np.hstack(ims[i : i + cols]) for i in range(0, len(ims), cols)]))
+
+
+# ---- helper joints ----------------------------------------------------------------
+# Skin between two bones that turn far against each other falls in (shoulders over the head, seat in the forward
+# bend). A helper joint at the same place, turned half the way, carries the skin in between.
+HALF = [(f"{s}_{c}", f"{s}_{p}" if p != "hips" else p) for s in ("left", "right") for c, p in (("arm", "shoulder"), ("elbow", "arm"), ("leg", "hips"), ("knee", "leg"))]
+SIDE_OF = {"arm": ("spine_3", "spine_2", "neck"), "leg": ("spine_1",)}  # these count to the parent's side
+
+
+def helpers(sol, A):
+    """Joint transforms (T, K, 3, 4) -> (T, K + 8, 3, 4)"""
+    from scipy.spatial.transform import Rotation
+
+    b, i, out = sol.b, sol.b.rig.idx, [A]
+    J = b.J0k.numpy()
+    for c, p in HALF:
+        kc, kp = b.pos[i[c]], b.pos[i[p]]
+        Gp, Gc = A[:, kp, :, :3], A[:, kc, :, :3]
+        way = Rotation.from_matrix(np.einsum("tji,tjk->tik", Gp, Gc)).as_rotvec()
+        G = np.einsum("tij,tjk->tik", Gp, Rotation.from_rotvec(way / 2).as_matrix())
+        P = A[:, kc, :, 3] + np.einsum("tij,j->ti", Gc, J[kc])
+        out.append(np.concatenate([G, (P - np.einsum("tij,j->ti", G, J[kc]))[..., None]], -1)[:, None].astype(np.float32))
+    return np.concatenate(out, 1)
+
+
+def helper_weights(sol, W):
+    b, i = sol.b, sol.b.rig.idx
+    W = np.concatenate([W, np.zeros((len(W), len(HALF)))], 1)
+    for n, (c, p) in enumerate(HALF):
+        kc = b.pos[i[c]]
+        kp = [b.pos[i[q]] for q in (p, *SIDE_OF.get(c.split("_")[1], ()))]
+        wc, wp = W[:, kc].copy(), W[:, kp].sum(1)
+        m = np.minimum(wc, wp) * 0.95
+        W[:, kc] -= m
+        W[:, kp] *= (1 - m / np.maximum(wp, 1e-9))[:, None]
+        W[:, len(b.keep) + n] = 2 * m
+    return W
 
 
 # ---- the movement ----------------------------------------------------------------
@@ -394,7 +433,7 @@ def main_move(out):
     print("frames", len(xs), "seconds", round(time.time() - t0), flush=True)
     from anim import transforms
 
-    A = transforms(sol, af, rf)
+    A = helpers(sol, transforms(sol, af, rf))
     e = errors(sol, af, rf, pins)
     keys = [dict(step=k[1], name=k[0], start=round(s * FPS), end=round(e_ * FPS)) for k, (s, e_) in zip(ks, at)]
     np.savez(out, A=A, a=af.numpy(), root=rf.numpy())

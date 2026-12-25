@@ -4,9 +4,9 @@ import numpy as np
 from body import INDEX
 # name: (low, high) in degrees; a practised adult, active or under body weight (AAOS norms, a little wider)
 MAN = {"spine_flex": (-60, 80), "neck_flex": (-60, 50), "neck_side": (-35, 35), "neck_twist": (-70, 70), "spine_side": (-30, 30), "spine_twist": (-40, 40),
-       "hip_flex": (-35, 142), "hip_abd": (-20, 45), "hip_rot": (-35, 45), "knee_flex": (-3, 150), "knee_rot": (-10, 15), "ankle_point": (-32, 50), "ankle_inv": (-15, 30),
-       "toe_flex": (-80, 30), "clav_up": (-5, 35), "clav_fwd": (-20, 25), "arm_flex": (-50, 182), "arm_abd": (-30, 180), "arm_rot": (-70, 90), "elbow_flex": (-3, 148),
-       "wrist_pron": (-85, 88), "wrist_flex": (-88, 80), "wrist_dev": (-22, 30), "finger_flex": (-65, 20)}  # fmt: skip
+       "hip_flex": (-38, 148), "hip_abd": (-20, 45), "hip_rot": (-35, 45), "knee_flex": (-3, 150), "knee_rot": (-10, 15), "ankle_point": (-32, 50), "ankle_inv": (-15, 30),
+       "toe_flex": (-80, 30), "clav_up": (-8, 38), "clav_fwd": (-20, 25), "arm_flex": (-50, 182), "arm_abd": (-30, 180), "arm_rot": (-70, 90), "elbow_flex": (-3, 148),
+       "wrist_pron": (-85, 88), "wrist_flex": (-88, 80), "wrist_dev": (-22, 30), "finger_flex": (-75, 20)}  # fmt: skip
 if __name__ == "__main__":
     d = np.load(sys.argv[1]); a = d["a"]; keys = [k for k in json.load(open(sys.argv[1].replace(".npz", ".json")))["keys"] if k["step"]]
     mid = [min(len(a) - 1, (k["start"] + k["end"]) // 2) for k in keys]

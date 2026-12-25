@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from body import NAMES, Body
-from flow import ready
+from flow import HALF, helper_weights, ready
 from solve import Solver
 
 
@@ -134,11 +134,12 @@ def build(sol):
     new = np.full(len(V1), -1)
     new[used] = np.arange(len(used))
     V1, N, W, M, F = V1[used], N[used], W[used], M[used], new[F]
+    W = helper_weights(sol, W)
     I4 = np.argsort(-W, 1)[:, :4]
     W4 = np.take_along_axis(W, I4, 1)
     W4 /= W4.sum(1, keepdims=True)
     eyes = np.stack([j("left_eye"), j("right_eye")])
-    return dict(V=V1, N=N, I4=I4, W4=W4, F=F, M=M, J=b.J0k.numpy(), eyes=eyes, top=top_y, pick=used)
+    return dict(V=V1, N=N, I4=I4, W4=W4, F=F, M=M, J=np.concatenate([b.J0k.numpy(), [j(c) for c, _ in HALF]]), eyes=eyes, top=top_y, pick=used)
 
 
 if __name__ == "__main__":

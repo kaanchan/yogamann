@@ -60,7 +60,9 @@ def main(fig, seq):
     from body import Body
 
     b = Body(n_skin=10, fingers=True)
-    names = [b.rig.names[j] for j in b.keep]
+    from flow import HALF
+
+    names = [b.rig.names[j] for j in b.keep] + [c for c, _ in HALF]
     own = np.array([names[i] for i in f["I4"][:, 0]])
     strong = f["W4"][:, 0] > 0.9
     n, res = len(A), {}
