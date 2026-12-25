@@ -172,18 +172,18 @@ def main():
         d.mkdir(exist_ok=True)
         # frames are kept for resuming only as long as the pose files are the same
         stamp = hashlib.sha256(b"".join((HOME / "in" / n).read_bytes() for n in ("figure.npz", "seq.npz", "seq.json"))
-                               + str(a.every).encode()).hexdigest()
+                               + f"{a.every} ss1.5".encode()).hexdigest()
         if not (d / "inputs.sha").exists() or (d / "inputs.sha").read_text() != stamp:
             for old in d.glob("*.png"):
                 old.unlink()
             (d / "inputs.sha").write_text(stamp)
         sc = _SC.setdefault(look, make_scene(look))
         todo = [(i, t) for i, t in enumerate(range(0, len(sc.A), a.every)) if not (d / f"{i:05d}.png").exists()]
-        for s in range(0, len(todo), 80):
-            chunk = todo[s:s + 80]
+        for s in range(0, len(todo), 320):  # few long turns: the graphics card is shared and queued for
+            chunk = todo[s:s + 320]
             names = [f"f{i:05d}" for i, _ in chunk]
             work = run(look, [t for _, t in chunk], names, [str(d / f"{i:05d}.png") for i, _ in chunk], (1280, 960),
-                       1 if look in ("painted", "clay") else 2)
+                       1 if look in ("painted", "clay") else 1.5)  # 2 would pass 90 minutes
             for f in work.glob("f*"):
                 f.unlink()
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(30 / a.every), "-i", str(d / "%05d.png"),

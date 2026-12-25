@@ -15,8 +15,20 @@ NAMES = ["hips", "spine_1", "spine_2", "spine_3", "neck", "head",
 PART = {"hips": 0, "spine_1": 0, "spine_2": 0, "spine_3": 0, "neck": 1, "head": 1}
 for s, side in enumerate(("right", "left")):
     PART.update({f"{side}_shoulder": 0, f"{side}_arm": 2 + s, f"{side}_elbow": 4 + s, f"{side}_hand": 6 + s,
+                 f"{side}_hand_middle_1": 6 + s,  # only in the pose job's 24-joint files
                  f"{side}_leg": 8 + s, f"{side}_knee": 10 + s, f"{side}_foot": 12 + s, f"{side}_toe_base": 12 + s})
 J_ = NAMES.index
+BASE = list(NAMES)
+
+
+def use_joints(count):
+    """the joint list of a pose file: 22 joints, or 24 with a knuckle joint after each hand."""
+    names = list(BASE)
+    if count == 24:
+        for side in ("right", "left"):
+            names.insert(names.index(f"{side}_hand") + 1, f"{side}_hand_middle_1")
+    assert len(names) == count, f"pose file has {count} joints; scene.py knows 22 or 24"
+    NAMES[:] = names  # in place: J_ and the importers see it
 
 
 class Scene:
@@ -27,7 +39,8 @@ class Scene:
         self.V, self.F, self.W, self.I, self.M = f["V"], f["F"].astype(np.int32), f["W4"], f["I4"], f["M"]
         self.J, self.eyes = f["J"].astype(float), f["eyes"].astype(float)
         self.A = d["A"]
-        assert len(self.J) == len(NAMES), "joint list changed in the pose job"
+        assert self.A.shape[1] == len(self.J), "figure.npz and seq.npz are not a pair: copy both again"
+        use_joints(len(self.J))
         self.steps = {k["step"]: (k["start"], min(k["end"], len(self.A) - 1)) for k in self.info["keys"] if k["step"]}
         # weights per part, then the part of each point and each triangle
         P = np.zeros((len(self.V), 14))

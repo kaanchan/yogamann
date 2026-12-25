@@ -216,7 +216,7 @@ for fr in job["frames"]:
         bg.inputs[0].default_value = (0, 0, 0, 1) if data else (0.75, 0.72, 0.68, 1)
         bg.inputs[1].default_value = 1.0 if data else 0.65
         k = 1 if not data else job["ss"]
-        R.resolution_x, R.resolution_y = job["w"] * k, job["h"] * k
+        R.resolution_x, R.resolution_y = int(job["w"] * k), int(job["h"] * k)
         R.image_settings.color_mode = "BW" if data else "RGBA"
         R.image_settings.color_depth = "16" if p in ("z", "lvl") else "8"
         R.filepath = f"{fr['out']}.{p}.png"
