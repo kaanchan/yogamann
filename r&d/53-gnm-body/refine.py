@@ -66,6 +66,49 @@ def closed_eyes():
     return z
 
 
+# Gaps between the toes of the left foot in the model's rest shape, mm: (x at the root, z at the root, x at the tip, z at the tip)
+GAPS = [(183, 114, 186.5, 150), (194.5, 113, 199.5, 146), (205, 108, 212, 139), (215.5, 101, 223.5, 131)]
+TOE_MID = [170.5, 193, 206, 218, 230]  # middle of each toe near its tip
+
+
+@lru_cache(maxsize=1)
+def toes():
+    """Shifts of the rest shape (metres) that part the front of the foot into five toes. Our own addition: Google's
+    first body has a smooth front there, without toes, and one toe joint per foot that still bends them together."""
+    from rig import load_model
+
+    V = np.asarray(load_model().template_vertex_positions, float)
+    floor = V[:, 1].min()
+    out = np.zeros_like(V)
+    for side in (1, -1):
+        P = (V - [0, floor, 0]) * [side * 1000, 1000, 1000]
+        pick = np.flatnonzero((P[:, 0] > 145) & (P[:, 0] < 245) & (P[:, 2] > 88) & (P[:, 1] < 45))
+        x, y, z = P[pick].T
+        edges = np.arange(148, 244, 6)
+        front = np.interp(x, edges, [z[abs(x - e) < 4.5].max() for e in edges])
+        middle = np.interp(z, [90, 110, 130, 150], [17, 15, 14, 13])
+        near_tip = np.exp(-np.maximum(front - z, 0) / 9)
+        dx, dy, dz = np.zeros((3, len(pick)))
+        gap = np.zeros(len(pick))
+        for x0, z0, x1, z1 in GAPS:
+            t = (z - z0) / (z1 - z0)
+            off = x - (x0 + (x1 - x0) * t)
+            a = np.exp(-((off / 3.0) ** 2)) * np.clip((t + 0.12) / 0.3, 0, 1)
+            dx -= 0.85 * off * np.exp(-((off / 3.2) ** 2)) * np.clip(t * 3, 0, 1)  # a row of points lies in the gap
+            gap = np.maximum(gap, a)
+        dy = -(y - middle) * gap * np.where(y > middle, 0.8, 0.65)
+        dz = -11 * gap * near_tip
+        toe = np.abs(x[:, None] - np.array(TOE_MID)).argmin(1)
+        half = np.array([13.5, 6.5, 6.5, 6, 6.5])[toe]
+        side_off = np.clip(np.abs(x + dx - np.array(TOE_MID)[toe]) / half, 0, 1.2)
+        dz += near_tip * (2.5 - 2.5 * side_off**4) * (toe > 0)
+        dy += near_tip * (1 - side_off**2) * 1.5 * np.where(y > middle, 1, -0.3) * (toe > 0)
+        # round the tips: points beside a toe's middle at the very front move outward, so the front is not a wedge
+        dx += 1.6 * np.sign(x + dx - np.array(TOE_MID)[toe]) * near_tip * np.exp(-(((side_off - 0.5) / 0.35) ** 2)) * (1 - gap) * (toe > 0)
+        out[pick] = np.stack([dx * side, dy, dz], 1) / 1000
+    return out
+
+
 class Rounder:
     """Keeps the skin around a bent joint as full as it was. Turning about a joint never changes a point's distance
     to it, but blending two turned positions, as GNM does, cuts the corner and brings the point closer."""
@@ -146,11 +189,14 @@ class Softener:
             self._nb = L.indices[np.minimum(L.indptr[:-1], len(L.indices) - 1)]
         return self._nb
 
-    def __call__(self, rest, posed):
+    def __call__(self, rest, posed, relief=0):
+        """relief: shifts of the rest shape that are laid on the bent skin, such as the toes."""
         sr, sp = self._smooth(rest), self._smooth(posed)
         delta = np.einsum("vji,vj->vi", self._frames(sr), rest - sr)
+        shift = np.einsum("vji,vj->vi", self._frames(sr), np.broadcast_to(relief, rest.shape))
+        shift = np.einsum("vij,vj->vi", self._frames(sp), shift)
         out = sp + np.einsum("vij,vj->vi", self._frames(sp), delta)
-        return posed + self.w[:, None] * (out - posed)
+        return posed + self.w[:, None] * (out - posed) + shift
 
 
 def press(V, sink=0.012):
@@ -172,4 +218,4 @@ def finish(rig: Rig, softener: Softener, angles, hands=("rest", "rest"), eyes="o
     rest = np.asarray(rig.model(identity=ident, expression=expr))
     if identity is None:  # joint places are known for the neutral body only
         posed = softener.rounder(rest, posed, rig.J0.numpy(), joints)
-    return press(softener(rest, posed), sink)
+    return press(softener(rest, posed, toes()), sink)

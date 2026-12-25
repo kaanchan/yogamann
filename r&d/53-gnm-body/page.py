@@ -87,10 +87,15 @@ def main():
             note = verdict["poses"].get(n, "")
             a, b = (pic(WORK / f"final_{p['key']}_{v}.png", f"pose-{p['key']}-{v}", 800) for v in "ab")
             cells += (f'<div class="pose"><div class="pair">{fig(a, "", alt=n)}{fig(b, "", alt=n + ", second view")}</div>'
-                      f'<h4>{html.escape(n)}</h4><p>{note} <span class="m">Volume {vol[n]:+.1f}%</span></p></div>')  # fmt: skip
+                      f'<h4>{html.escape(n)}</h4><p>{note} <a href="3d/index.html#{p['key']}">Turn it</a> <span class="m">Volume {vol[n][1]:+.1f}%</span></p></div>')  # fmt: skip
         gallery += f"<h3>{title}</h3><div class='grid poses'>{cells}</div>"
-    close = "".join(fig(pic(WORK / f"close_{poses[n]['key']}_{k}.png", f"close-{poses[n]['key']}-{k}", 700), c[0])
-                    for n, v in CLOSE.items() for k, c in enumerate(v))  # fmt: skip
+    close = ""
+    for n, v in CLOSE.items():
+        for k, c in enumerate(v):
+            a, b = (pic(WORK / f"close_{poses[n]['key']}_{k}_{w}.png", f"close-{poses[n]['key']}-{k}-{w}", 600) for w in ("raw", "new"))
+            close += (f"<div class='pose'><div class='pair'>{fig(a, 'As Google releases it', alt=c[0] + ', raw model')}{fig(b, 'With our corrections', alt=c[0] + ', corrected')}</div>"
+                      f"<p><b>{c[0]}.</b> {verdict['close'][n]}</p></div>")  # fmt: skip
+    worst = max(vol, key=lambda n: abs(vol[n][0]))
 
     # --- photos
     def row(n):
@@ -149,7 +154,8 @@ def main():
     verdicts = "".join(f"<div class='v {v['tone']}'><h3>{v['q']}</h3><p class='ans'>{v['a']}</p><p>{v['why']}</p></div>" for v in verdict["questions"])
     fill = dict(photo_px=f"{mean(photos, 'body_px'):.1f}", photo_share=f"{mean(photos, 'body_share'):.2f}", other_px=f"{mean(others, 'body_px'):.1f}",
                 other_share=f"{mean(others, 'body_share'):.2f}", mean3=f"{mean3:.1f}", median3=f"{median3:.1f}", cm3=f"{cm3:.0f}", bad3=bad3, n3=len(d3),
-                named=len(named), right=len(right), wrong=len(wrong), pics=len(fits), facts_ok=sum(facts), facts=len(facts), nposes=len(poses))  # fmt: skip
+                named=len(named), right=len(right), wrong=len(wrong), pics=len(fits), facts_ok=sum(facts), facts=len(facts), nposes=len(poses),
+                worst=worst, worst_raw=f"{vol[worst][0]:+.1f}", worst_new=f"{vol[worst][1]:+.1f}")  # fmt: skip
     page = (HERE / "page.html").read_text(encoding="utf-8")
     for k, v in dict(HERO=hero, VERDICTS=verdicts, GALLERY=gallery, CLOSE=close, PHOTOS=rows1, OTHERS=rows2, TABLE=table, FILMS=films, GLIDE=glide,
                      MACHINES=machines, SHAPES=fig(s1, shape_line, "wide", "Eight body shapes standing") + fig(s2, "One set of joint angles on three bodies.", "wide")).items():  # fmt: skip

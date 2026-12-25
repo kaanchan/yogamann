@@ -65,15 +65,15 @@ POSES = {
         level="hard", yaw=75,
         a=dict(root_pitch=85, hip_flex=-32, spine_flex=-62, neck_flex=-30, knee_flex=95, arm_flex=-75, ankle_point=20,
                hip_abd=8, arm_abd=10),
-        near=[(LH, "left_foot", (0.02, 0.02, 0.0)), (RH, "right_foot", (-0.02, 0.02, 0.0))]),
+        near=[(LH, "left_foot", (0.045, 0.03, 0.0)), (RH, "right_foot", (-0.045, 0.03, 0.0))]),
     "Sarvangasana": dict(
         level="hard", yaw=70,
         a=dict(root_pitch=183, spine_flex=36, neck_flex=54, ankle_point=40, arm_flex=-40, elbow_flex=105, wrist_pron=-40),
-        floor={"left_elbow": 0.04, "right_elbow": 0.04, "head": 0.09, "neck": 0.07},
-        near=[(LH, "spine_1", (0.09, 0.02, 0.10)), (RH, "spine_1", (-0.09, 0.02, 0.10))]),
+        floor={"left_elbow": 0.04, "right_elbow": 0.04, "head": 0.07, "neck": 0.065},
+        near=[(LH, "spine_1", (0.075, 0.03, 0.135)), (RH, "spine_1", (-0.075, 0.03, 0.135))]),
     "Shirshasana": dict(
         level="hard", yaw=60,
-        a=dict(root_pitch=180, arm_flex=140, elbow_flex=115, arm_rot=15, clav_up=20, ankle_point=40, wrist_pron=0),
+        a=dict(root_pitch=180, spine_flex=14, arm_flex=140, elbow_flex=115, arm_rot=15, clav_up=20, ankle_point=40, wrist_pron=0),
         floor={"left_elbow": 0.04, "right_elbow": 0.04, "left_hand": 0.035, "right_hand": 0.035, "head": 0.175},
         near=[(LH, RH, (0.05, 0, 0)), (LH, "head", (0.02, -0.12, 0.13))]),
     "Bakasana": dict(
@@ -103,7 +103,7 @@ LOOKS = {
     "Utkatasana": ("straight", "straight", "open"), "Adho Mukha Svanasana": ("flat", "flat", "open"),
     "Padmasana": ("chin", "chin", "closed"), "Paschimottanasana": ("grip", "grip", "closed"),
     "Bhujangasana": ("flat", "flat", "open"), "Dhanurasana": ("grip", "grip", "open"),
-    "Sarvangasana": ("relaxed", "relaxed", "closed"), "Shirshasana": ("clasp", "clasp", "closed"),
+    "Sarvangasana": ("straight", "straight", "closed"), "Shirshasana": ("clasp", "clasp", "closed"),
     "Bakasana": ("flat", "flat", "open"), "Natarajasana": ("chin", "grip", "open"),
     "Ananda Tandava (dancing Shiva, two arms)": ("drop", "straight", "open"),
 }  # fmt: skip

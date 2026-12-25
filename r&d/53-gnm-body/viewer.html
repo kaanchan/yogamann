@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yoga poses to turn</title>
+<style>
+:root{--ink:#2b2622;--soft:#6c635b;--paper:#f0ede7;--card:#fffdf9;--line:#d9d1c6;--clay:#8c5233}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;display:grid;grid-template-columns:250px 1fr;background:var(--paper);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+nav{padding:16px 14px;overflow:auto;border-right:1px solid var(--line);background:var(--card)}
+h1{font:600 23px/1.2 Georgia,serif;margin:0 0 10px}h2{font-size:13px;color:var(--soft);margin:12px 0 3px;font-weight:600}
+button{font:inherit;color:inherit;border:1px solid transparent;background:none;border-radius:6px;cursor:pointer}
+button:focus-visible{outline:3px solid #c98a5f;outline-offset:1px}
+nav button{display:block;width:100%;text-align:left;padding:4px 9px}nav button:hover{background:#f1e9df}nav button[aria-pressed=true]{background:var(--clay);color:#fff}
+main{position:relative;min-width:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#name{color:var(--ink);position:absolute;left:22px;top:16px;font:600 28px/1.15 Georgia,serif;margin:0;pointer-events:none}
+#bar{position:absolute;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 12px}
+#bar button{background:var(--card);border-color:var(--line);padding:7px 13px}#bar button:hover{border-color:var(--clay)}#bar span{width:12px}
+#still{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;display:none}
+.note{font-size:13.5px;color:var(--soft)}a{color:var(--clay)}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:1fr auto}main{grid-row:1}nav{grid-row:2;border:0;border-top:1px solid var(--line);max-height:34vh;padding:10px 12px}
+nav h1,nav h2{display:none}#list button{display:inline-block;width:auto;padding:6px 10px}#name{font-size:21px;left:14px;top:10px}#bar button{padding:6px 10px;font-size:14.5px}}
+</style>
+</head>
+<body>
+<nav>
+<h1>Yoga poses to turn</h1>
+<div id="list"></div>
+<p class="note">Drag to turn, wheel or two fingers to zoom, right button to move. Arrow keys turn too.</p>
+<p class="note">Google's whole-body model with our own softer joints, hand shapes and eyelids. The five toes bend together: the model has one toe joint per foot. <a href="../index.html">All results</a></p>
+</nav>
+<main>
+<canvas id="c" tabindex="0" aria-label="3D figure; drag to turn"></canvas>
+<img id="still" alt="">
+<h2 id="name"></h2>
+<div id="bar"></div>
+</main>
+<script>
+"use strict";
+const POSES=@@INDEX@@;
+const $=s=>document.querySelector(s),cv=$("#c");
+const gl=cv.getContext("webgl2",{antialias:true});
+const bytes=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+let topo=null,current=null,wanted=null;
+const cache={};
+
+// ---- one round of Catmull-Clark smoothing: rounder outlines from the same small file
+function buildTopology(n,Q){
+  const F=Q.length/4,edge=new Map(),ea=[],eb=[],ef0=[],ef1=[],fe=new Uint32Array(F*4);
+  for(let f=0;f<F;f++)for(let k=0;k<4;k++){
+    const a=Q[f*4+k],b=Q[f*4+(k+1)%4],key=a<b?a*65536+b:b*65536+a;let e=edge.get(key);
+    if(e===undefined){e=ea.length;edge.set(key,e);ea.push(a);eb.push(b);ef0.push(f);ef1.push(-1)}else ef1[e]=f;
+    fe[f*4+k]=e}
+  const E=ea.length,val=new Uint16Array(n),rim=new Uint8Array(n);
+  for(let e=0;e<E;e++){val[ea[e]]++;val[eb[e]]++;if(ef1[e]<0)rim[ea[e]]=rim[eb[e]]=1}
+  const idx=new Uint32Array(F*4*6);let o=0;
+  for(let f=0;f<F;f++)for(let k=0;k<4;k++){
+    const v=Q[f*4+k],e=n+fe[f*4+k],c=n+E+f,p=n+fe[f*4+(k+3)%4];
+    idx[o++]=v;idx[o++]=e;idx[o++]=c;idx[o++]=v;idx[o++]=c;idx[o++]=p}
+  return{n,Q,F,E,ea:Uint32Array.from(ea),eb:Uint32Array.from(eb),f0:Int32Array.from(ef0),f1:Int32Array.from(ef1),val,rim,idx,total:n+E+F}}
+function refine(t,P,w,smooth){ // P: w numbers per point
+  const{n,Q,F,E,ea,eb,f0,f1,val,rim}=t,out=new Float32Array(t.total*w),FO=(n+E)*w,EO=n*w;
+  for(let f=0;f<F;f++)for(let i=0;i<w;i++)out[FO+f*w+i]=(P[Q[f*4]*w+i]+P[Q[f*4+1]*w+i]+P[Q[f*4+2]*w+i]+P[Q[f*4+3]*w+i])/4;
+  const near=new Float32Array(n*w),fsum=new Float32Array(n*w);
+  for(let e=0;e<E;e++){const a=ea[e]*w,b=eb[e]*w,open=f1[e]<0;
+    for(let i=0;i<w;i++){const m=(P[a+i]+P[b+i])/2;
+      out[EO+e*w+i]=open||!smooth?m:(m+(out[FO+f0[e]*w+i]+out[FO+f1[e]*w+i])/2)/2;
+      if(open){near[a+i]+=P[b+i];near[b+i]+=P[a+i]}
+      else{if(!rim[ea[e]])near[a+i]+=m;if(!rim[eb[e]])near[b+i]+=m}}}
+  for(let f=0;f<F;f++)for(let k=0;k<4;k++)for(let i=0;i<w;i++)fsum[Q[f*4+k]*w+i]+=out[FO+f*w+i];
+  for(let v=0;v<n;v++){const k=val[v];for(let i=0;i<w;i++){const p=P[v*w+i];
+    out[v*w+i]=!smooth?p:rim[v]?p:(fsum[v*w+i]/k+2*near[v*w+i]/k+(k-3)*p)/k}}
+  return out}
+function normals(P,I){
+  const N=new Float32Array(P.length);
+  for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;
+    const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const j of[a,b,c]){N[j]+=x;N[j+1]+=y;N[j+2]+=z}}
+  for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}return N}
+
+// ---- drawing
+let prog,floorProg,vao,fvao,buf={},floorTex,count=0;
+function shader(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,"#version 300 es\nprecision highp float;\n"+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
+function setup(){
+  prog=shader(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 c;uniform mat4 M;out vec3 N,W;out vec2 C;void main(){N=n;W=p;C=c;gl_Position=M*vec4(p,1.);}`,
+  `in vec3 N,W;in vec2 C;uniform vec3 eye;out vec4 o;
+  void main(){vec3 n=normalize(N),v=normalize(eye-W);if(dot(n,v)<0.)n=-n;float ao=C.x;
+   vec3 skin=vec3(.60,.385,.27);float k=C.y*3.;vec3 a=k<.5?skin:k<1.5?vec3(.86,.83,.79):k<2.5?vec3(.20,.12,.07):vec3(.015);
+   vec3 L=normalize(vec3(-.55,.75,.62)),F=normalize(vec3(.9,.25,.4)),B=normalize(vec3(.2,.5,-1.));
+   float key=max(dot(n,L)*.85+.15,0.),fill=max(dot(n,F),0.),back=max(dot(n,B),0.);
+   vec3 sky=mix(vec3(.30,.27,.25),vec3(.62,.64,.68),n.y*.5+.5);
+   vec3 warm=mix(vec3(.55,.18,.08),vec3(1.),smoothstep(.0,.75,ao));
+   vec3 col=a*(sky*ao*.85+vec3(1.10,1.02,.92)*key*mix(.35,1.,ao)*1.05+vec3(.30,.34,.40)*fill*ao+vec3(.40,.38,.34)*back*ao)*mix(warm,vec3(1.),.45);
+   vec3 h=normalize(L+v);float s=pow(max(dot(n,h),0.),k>.5?90.:26.);col+=s*(k>.5?.55:.10)*ao;
+   col+=pow(1.-max(dot(n,v),0.),3.)*.10*ao*vec3(1.,.95,.9);
+   o=vec4(pow(col/(col*.28+.80),vec3(1./2.2)),1.);}`);
+  floorProg=shader(`layout(location=0)in vec2 q;uniform mat4 M;uniform float S;out vec2 u;void main(){u=q*.5+.5;gl_Position=M*vec4(q.x*S,-.001,q.y*S,1.);}`,
+  `in vec2 u;uniform sampler2D t;out vec4 o;void main(){float r=length(u-.5)*2.;float a=texture(t,u).a*smoothstep(1.,.7,r);o=vec4(.17,.12,.09,1.)*a;}`);
+  vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  for(const[k,l,w]of[["p",0,3],["n",1,3],["c",2,2]]){buf[k]=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf[k]);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,w,gl.FLOAT,false,0,0)}
+  buf.i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buf.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,topo.idx,gl.STATIC_DRAW);count=topo.idx.length;
+  fvao=gl.createVertexArray();gl.bindVertexArray(fvao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  floorTex=gl.createTexture()}
+const FLOOR=1.7;
+function floorShadow(P,center){ // soft shadow: darker where the skin is close to the mat
+  const s=512,c=document.createElement("canvas");c.width=c.height=s;const g=c.getContext("2d",{willReadFrequently:true});
+  const draw=(top,r,al,blur)=>{const t=document.createElement("canvas");t.width=t.height=s;const h=t.getContext("2d");h.fillStyle="#000";
+    for(let i=0;i<topo.n;i+=2){const y=P[i*3+1];if(y<top){const x=((P[i*3]+y*.35-center[0])/FLOOR*.5+.5)*s,z=((P[i*3+2]-y*.30-center[2])/FLOOR*.5+.5)*s;h.fillRect(x-r,z-r,2*r,2*r)}}
+    g.globalAlpha=al;g.filter=`blur(${blur}px)`;g.drawImage(t,0,0)};
+  draw(3,2.5,.26,14);draw(.35,2.5,.30,7);draw(.05,2.2,.42,3);
+  gl.bindTexture(gl.TEXTURE_2D,floorTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
+
+// ---- camera
+const cam={yaw:30,pitch:8,dist:4,at:[0,.8,0]},goal={...cam,at:[0,.8,0]};let moving=0,FOV=28*Math.PI/180;
+function eyePos(){const y=cam.yaw*Math.PI/180,p=cam.pitch*Math.PI/180;return[cam.at[0]+cam.dist*Math.sin(y)*Math.cos(p),cam.at[1]+cam.dist*Math.sin(p),cam.at[2]+cam.dist*Math.cos(y)*Math.cos(p)]}
+function axes(){const y=cam.yaw*Math.PI/180,p=cam.pitch*Math.PI/180;return{r:[Math.cos(y),0,-Math.sin(y)],u:[-Math.sin(y)*Math.sin(p),Math.cos(p),-Math.cos(y)*Math.sin(p)],b:[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]}}
+function matrix(e,asp){const{r,u,b}=axes(),n=Math.max(.01,cam.dist*.03),f=40,t=1/Math.tan(FOV/2),d=(a)=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]);
+  const A=t/asp,B=t,C=(f+n)/(n-f),D=2*f*n/(n-f);
+  const up=.07; // the buttons cover the lower edge, so everything is drawn a little higher
+  return new Float32Array([A*r[0],B*u[0]-up*b[0],C*b[0],-b[0],A*r[1],B*u[1]-up*b[1],C*b[1],-b[1],A*r[2],B*u[2]-up*b[2],C*b[2],-b[2],A*d(r),B*d(u)-up*d(b),C*d(b)+D,-d(b)])}
+function frame(){
+  const w=cv.clientWidth,h=cv.clientHeight,q=Math.min(devicePixelRatio||1,2);if(!w||!h){moving=0;return}
+  if(cv.width!==Math.round(w*q)||cv.height!==Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q)}
+  let rest=0;for(const k of["yaw","pitch","dist"]){const d=goal[k]-cam[k];cam[k]+=d*.2;rest+=Math.abs(d)}
+  for(let i=0;i<3;i++){const d=goal.at[i]-cam.at[i];cam.at[i]+=d*.2;rest+=Math.abs(d)}
+  const e=eyePos(),M=matrix(e,w/h);
+  gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.905,.89,.865,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(prog);gl.uniformMatrix4fv(gl.getUniformLocation(prog,"M"),false,M);gl.uniform3fv(gl.getUniformLocation(prog,"eye"),e);
+  gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+  if(e[1]>0){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(floorProg);
+    const T=M.slice(),c=current.center;for(let i=0;i<4;i++)T[12+i]+=M[i]*c[0]+M[8+i]*c[2];
+    gl.uniformMatrix4fv(gl.getUniformLocation(floorProg,"M"),false,T);gl.uniform1f(gl.getUniformLocation(floorProg,"S"),FLOOR);
+    gl.bindTexture(gl.TEXTURE_2D,floorTex);gl.bindVertexArray(fvao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.disable(gl.BLEND)}
+  if(rest>.002)requestAnimationFrame(frame);else{moving=0;document.body.dataset.ready=current.key}}
+const go=()=>{delete document.body.dataset.ready;if(!moving&&current){moving=1;requestAnimationFrame(frame)}};
+function fitDist(r){r*=1.08;const a=cv.clientWidth/Math.max(1,cv.clientHeight);return r/Math.sin(FOV/2)/Math.min(1,a)}
+function turnTo(yaw,pitch,dist,at,jump){goal.yaw=cam.yaw+((yaw-cam.yaw)%360+540)%360-180;goal.pitch=pitch;goal.dist=dist;goal.at=at.slice();if(jump){Object.assign(cam,goal);cam.at=at.slice()}go()}
+const VIEWS={Front:[0,6],Side:[90,6],Back:[180,6],Top:[0,88]};
+const PARTS={Face:"face","Left hand":"left hand","Right hand":"right hand","Left foot":"left foot","Right foot":"right foot"};
+function look(name,jump){const c=current;if(!c)return;
+  if(VIEWS[name])return turnTo(...VIEWS[name],fitDist(c.radius),c.center,jump);
+  if(PARTS[name]){const v=c.info.views[PARTS[name]];return turnTo(v.yaw,v.pitch,fitDist(v.r),v.at,jump)}
+  turnTo(c.yaw,8,fitDist(c.radius),c.center,jump)}
+
+// ---- loading: one figure in memory at a time
+const GNM=window.GNM={
+  mesh(m){const Q=new Uint16Array(bytes(m.quads).buffer),code=bytes(m.code);topo=buildTopology(m.n,Q);topo.code=code;setup();if(wanted)load(wanted)},
+  pose(key,info,pos,ao){if(key!==wanted)return;const q=new Uint16Array(bytes(pos).buffer),a=bytes(ao),n=topo.n,P=new Float32Array(n*3),C=new Float32Array(n*2);
+    const lo=[9,9,9],hi=[-9,-9,-9];
+    for(let i=0;i<n;i++){for(let k=0;k<3;k++){const v=P[i*3+k]=info.lo[k]+q[i*3+k]*info.step[k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}C[i*2]=a[i]/255;C[i*2+1]=topo.code[i]/3}
+    const S=refine(topo,P,3,true),N=normals(S,topo.idx),D=refine(topo,C,2,false),up=(b,d)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW)};
+    gl.bindVertexArray(null);up(buf.p,S);up(buf.n,N);up(buf.c,D);
+    const center=[0,1,2].map(k=>(lo[k]+hi[k])/2);let r=0;for(let i=0;i<n;i++)r=Math.max(r,Math.hypot(P[i*3]-center[0],P[i*3+1]-center[1],P[i*3+2]-center[2]));
+    const meta=POSES.find(p=>p.key===key),first=!current;current={key,info,center,radius:r*1.06,yaw:meta.yaw};floorShadow(P,center);
+    look(new URLSearchParams(location.search).get("view")||"",first||cv.dataset.jump)}};
+function script(src){const s=document.createElement("script");s.src=src;s.onload=()=>s.remove();s.onerror=()=>still(wanted,"The 3D file could not be read.");document.head.append(s)}
+const load=key=>script(key+".js");
+function still(key,why){const p=POSES.find(p=>p.key===key)||POSES[0];cv.style.display="none";$("#bar").style.display="none";const i=$("#still");i.style.display="block";i.src=`../img/pose-${p.key}-a.jpg`;i.alt=p.name;$("#name").title=why}
+function choose(key){wanted=key;const p=POSES.find(p=>p.key===key);$("#name").textContent=p.name;
+  for(const b of document.querySelectorAll("#list button"))b.setAttribute("aria-pressed",b.dataset.key===key);
+  try{history.replaceState(null,"","#"+key)}catch(e){}
+  if(!gl)return still(key,"No WebGL in this browser");if(topo)load(key)}
+
+for(const[lv,t]of[["easy","Easy"],["medium","Middle"],["hard","Hard"]]){const h=document.createElement("h2");h.textContent=t;$("#list").append(h);
+  for(const p of POSES.filter(p=>p.level===lv)){const b=document.createElement("button");b.textContent=p.name;b.dataset.key=p.key;b.onclick=()=>choose(p.key);$("#list").append(b)}}
+for(const n of[...Object.keys(VIEWS),"",...Object.keys(PARTS)]){const b=document.createElement(n?"button":"span");if(n){b.textContent=n;b.onclick=()=>look(n)}$("#bar").append(b)}
+const fingers=new Map();let gap=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);gap=0};
+cv.onpointerup=cv.onpointercancel=e=>{fingers.delete(e.pointerId);gap=0};
+cv.onpointermove=e=>{const f=fingers.get(e.pointerId);if(!f)return;const dx=e.clientX-f[0],dy=e.clientY-f[1];fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(fingers.size===2){const[a,b]=[...fingers.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(gap/g);gap=g}
+  else if(e.buttons&2||e.shiftKey){const{r,u}=axes(),s=2*cam.dist*Math.tan(FOV/2)/cv.clientHeight;for(let i=0;i<3;i++)goal.at[i]+=(-r[i]*dx+u[i]*dy)*s}
+  else{goal.yaw-=dx*.45;goal.pitch=Math.max(-12,Math.min(89,goal.pitch+dy*.4))}go()};
+const zoom=k=>{goal.dist=Math.max(.35,Math.min(12,goal.dist*k));go()};
+cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0011))};cv.oncontextmenu=e=>e.preventDefault();
+cv.onkeydown=e=>{const k={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(k){goal.yaw+=k[0];goal.pitch=Math.max(-12,Math.min(89,goal.pitch+k[1]));go()}else if(e.key==="+"||e.key==="=")zoom(.88);else if(e.key==="-")zoom(1.14);else return;e.preventDefault()};
+addEventListener("resize",go);addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(k!==wanted&&POSES.some(p=>p.key===k))choose(k)});
+const first=location.hash.slice(1);choose(POSES.some(p=>p.key===first)?first:"natarajasana");if(gl)script("mesh.js");
+</script>
+</body>
+</html>
