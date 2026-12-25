@@ -3,6 +3,7 @@ result files, never typed; verdict.json holds what a person judged by looking.""
 import html
 import json
 import shutil
+import statistics
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -63,7 +64,7 @@ def main():
         tests.update(load(f"selftest_on{i}.json", {}) if not (WORK / "selftest_final.json").exists() else {})
     tests = load("selftest_final.json", tests)
     d3 = sorted(t["joint3d_share"] for t in tests.values())
-    mean3, median3, bad3 = sum(d3) / len(d3), d3[len(d3) // 2], sum(v > 6 for v in d3)
+    mean3, median3, bad3 = sum(d3) / len(d3), statistics.median(d3), sum(v > 6 for v in d3)
     cm3 = sum(t["joint3d_cm"] for t in tests.values()) / len(tests)
     photos = [n for n in fits if labels[n]["source"] == "photo"]
     others = [n for n in fits if n not in photos]
@@ -106,7 +107,7 @@ def main():
         return (f"<section class='photo' id='{n}'><h3>{html.escape(lab['name'] if lab['name'] != 'unknown' else 'No named pose')} "
                 f"<small>{lab['source']}</small></h3><div class='four'>{cells}</div><div class='two'><div><p>{verdict['pictures'][n]}</p>"
                 f"<p class='m'>Off by {f['body_px']} px on average, worst joint {f['body_px_worst']} px: {f['body_share']}% of body height. "
-                f"Detector turned the picture by {f['turn']}°.</p></div>"
+                f"{'Picture read upright.' if f['turn'] == 0 else 'Best read with the picture turned ' + str(f['turn']) + '°.'}</p></div>"
                 f"<div class='said'><p>{name_line} (says: {html.escape(d['name'])}). "
                 f"{'All four checked facts are right.' if not miss else 'Wrong about: ' + ', '.join(miss) + '.'}</p>"
                 f"<details><summary>What the describer writes</summary><p>{' '.join(html.escape(t) for t in d['text'])}</p></details></div></div></section>")  # fmt: skip

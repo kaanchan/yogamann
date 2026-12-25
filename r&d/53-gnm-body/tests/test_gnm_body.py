@@ -88,6 +88,18 @@ def test_round_trip_known_pose_comes_back(rig):
     assert r["joint3d_share"] < 6.0  # percent of body height, in space
 
 
+def test_visible_face_must_look_at_the_camera(rig):
+    """Named failure: photo 3 was fitted with 0.64% error by a body seen from behind."""
+    truth = to_vector(dict(root_yaw=180, arm_abd=60))  # points of a back view, but the detector reports a face
+    cam = fit.camera(800, 800)
+    P, X, _ = fit.points3d(rig, truth, None)
+    target = fit.project(X, -P.mean(0) + torch.tensor([0, 0, -4.0], dtype=torch.float64), cam)
+    conf = torch.ones(len(fit.KEYS), dtype=torch.float64)
+    z = {seen: float(fit.points3d(rig, fit.fit(rig, target, conf, cam, [], fine=120, keep=8, face_seen=seen)["angles"], None)[2][rig.idx["head"], 2, 2])
+         for seen in (False, True)}  # fmt: skip
+    assert z[False] < -0.5 and z[True] > -0.3
+
+
 def test_describer_words(rig):
     d = describe.describe(rig, dict(L_knee_flex=90, L_hip_flex=80, spine_flex=-40))
     text = " ".join(d["text"])

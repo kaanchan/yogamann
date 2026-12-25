@@ -3,3 +3,4 @@
 {"ts": "2026-12-25T18:09:14Z", "issue": 53, "unit": "self-test done: mean 3D error 5.2 percent of height over 30 views; final fits (4 turns) running on MSI, fits.done when ready"}
 {"ts": "2026-12-25T18:34:33Z", "issue": 53, "unit": "final gallery and .glb done; turntables, glide and final self-test running on MSI; laptop timing waits in gpu-queue; next: page.py"}
 {"ts": "2026-12-25T18:44:26Z", "issue": 53, "unit": "page v1 at D:/projects-data/yogamann/gnm/index.html; self-test mean 5.2 percent over 30 views; films still rendering on MSI, then rerun page.py"}
+{"ts": "2026-12-25T18:51:04Z", "issue": 53, "unit": "face cue and 8 basic starts added; refit running on MSI (fits.done), then: merge selftest, describe, fit_pictures, verdict.json by eye, page.py, compare-msi, independent check"}

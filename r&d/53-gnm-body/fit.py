@@ -98,9 +98,22 @@ def project(X, t, cam):
     return torch.stack([cam["cx"] + cam["f"] * X[..., 0] / z, cam["cy"] - cam["f"] * X[..., 1] / z], -1)
 
 
+# Plain shapes to start from, written roughly and not tuned to any picture's points.
+BASICS = [dict(b) for b in (
+    dict(L_hip_flex=85, L_knee_flex=85, R_hip_flex=-25, R_knee_flex=10, arm_flex=170),  # lunge
+    dict(L_hip_flex=-25, L_knee_flex=10, R_hip_flex=85, R_knee_flex=85, arm_flex=170),
+    dict(hip_flex=115, knee_flex=140, hip_abd=20, arm_flex=60),  # squat
+    dict(hip_flex=90, arm_flex=30),  # sitting, legs forward
+    dict(L_hip_flex=80, L_hip_abd=30, L_hip_rot=80, L_knee_flex=120, R_hip_flex=-25, R_knee_flex=90, spine_flex=-30),  # pigeon
+    dict(R_hip_flex=80, R_hip_abd=30, R_hip_rot=80, R_knee_flex=120, L_hip_flex=-25, L_knee_flex=90, spine_flex=-30),
+    dict(root_pitch=85, hip_flex=85, L_hip_abd=-30, R_hip_abd=60, spine_twist=35, arm_flex=70, elbow_flex=90),  # arm balance, legs to one side
+    dict(root_pitch=85, hip_flex=85, L_hip_abd=60, R_hip_abd=-30, spine_twist=-35, arm_flex=70, elbow_flex=90),
+)]  # fmt: skip
+
+
 def starts(library):
     """Known poses and a few plain ones, each seen from eight sides."""
-    base = [to_vector({}), to_vector(dict(root_pitch=80)), to_vector(dict(root_pitch=-80)), *library]
+    base = [to_vector(b) for b in ({}, dict(root_pitch=80), dict(root_pitch=-80), *BASICS)] + list(library)
     out = []
     for v in base:
         for yaw in range(0, 360, 45):
@@ -110,8 +123,9 @@ def starts(library):
     return torch.stack(out)
 
 
-def fit(rig, target, conf, cam, library, coarse=80, fine=350, keep=24):
-    """target (len(KEYS), 2) pixels, conf (len(KEYS),) -> best result as a dict of tensors."""
+def fit(rig, target, conf, cam, library, coarse=80, fine=350, keep=24, face_seen=False):
+    """face_seen: the detector sees a face, so the head may not look away from the camera.
+    target (len(KEYS), 2) pixels, conf (len(KEYS),) -> best result as a dict of tensors."""
     w = torch.where(conf > 0.3, conf, torch.zeros_like(conf)) * WEIGHT
     a = starts(library)
     extent = float((target[conf > 0.3].max(0).values - target[conf > 0.3].min(0).values).norm())
@@ -129,9 +143,10 @@ def fit(rig, target, conf, cam, library, coarse=80, fine=350, keep=24):
         height_px = 1.7 * cam["f"] / (-t[:, 2] - X[..., 2].mean(-1)).clamp_min(0.2)
         e2 = ((project(X, t, cam) - target) ** 2).sum(-1) / height_px.detach()[:, None] ** 2
         data = (w * e2 / (e2 + soft**2) * soft**2).sum(-1) / 0.012**2  # robust: a far-off point stops pulling
+        away = 40.0 * (-G[..., rig.idx["head"], 2, 2] - 0.1).clamp_min(0) ** 2 if face_seen else 0.0
         rest = ((a / SIGMA) ** 2).sum(-1)
         through = overlap(rig, P, G) if OVERLAP else 0.0
-        return data + 0.6 * rest + 1.0 * (prop**2).sum(-1) + OVERLAP * through, e2.sqrt()
+        return data + 0.6 * rest + 1.0 * (prop**2).sum(-1) + OVERLAP * through + away, e2.sqrt()
 
     def run(a, prop, t, steps, lr, soft, free_pose):
         a, prop, t = (v.clone().requires_grad_() for v in (a, prop, t))
@@ -212,7 +227,8 @@ def selftest_one(rig, name, truth, yaw, noise_px=3.0, seed=0, library=None):
     target = project(X, t, cam) + torch.tensor(rng.normal(size=(len(KEYS), 2)) * noise_px)
     conf = torch.ones(len(KEYS), dtype=torch.float64)
     others = list(library_angles(skip=name).values()) if library is None else library  # never the answer itself
-    r = fit(rig, target, conf, cam, others)
+    seen = bool(points3d(rig, a, prop)[2][rig.idx["head"], 2, 2] > 0.1)  # as a detector would tell
+    r = fit(rig, target, conf, cam, others, face_seen=seen)
     Q = points3d(rig, r["angles"], r["prop"])[0]
     ids = [rig.idx[f"{s}_{j}"] for s in ("left", "right") for j in JOINTS] + [rig.idx[n] for n in ("head", "neck", "hips")]
     A, B = Q[ids].numpy(), P[ids].numpy()
@@ -243,7 +259,8 @@ if __name__ == "__main__":
             for reading in d["readings"]:
                 target = torch.tensor(reading["points"], dtype=torch.float64)[KEYS]
                 conf = torch.tensor(reading["conf"], dtype=torch.float64)[KEYS].clamp(0, 1)
-                r = fit(rig, target, conf, cam, lib)
+                face = float(np.mean(reading["conf"][23:91])) > 0.6
+                r = fit(rig, target, conf, cam, lib, face_seen=face)
                 tries.append((r["energy"], reading["turn"], r, target, conf))
             tries.sort(key=lambda v: v[0])  # the reading that a human body explains best
             _, turn, r, target, conf = tries[0]
