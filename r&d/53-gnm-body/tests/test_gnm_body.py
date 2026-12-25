@@ -139,3 +139,58 @@ def test_job_file_does_not_overwrite_results(tmp_path, monkeypatch):
         with pytest.raises(OSError):
             f([], "fits")
     assert (tmp_path / "fits.json").read_text() == "keep"
+
+
+def test_rounder_keeps_the_knee_full(rig):
+    """Named failure: plain blending pulls the skin of a bent knee toward the joint (thin, square knees)."""
+    from refine import Rounder
+
+    rounder, j = Rounder(rig), rig.idx["left_knee"]
+    V0 = np.asarray(rig.model.template_vertex_positions, float)
+    V, J = rig.mesh(to_vector({"L_knee_flex": 120}), ground=False)
+    pick, b = rounder.blend[j]
+    pick = pick[b > 0.9]
+    full = np.linalg.norm(V0[pick] - rig.J0.numpy()[j], axis=1)
+    before = np.linalg.norm(V[pick] - J[j], axis=1) / full
+    after = np.linalg.norm(rounder(V0, V, rig.J0.numpy(), J)[pick] - J[j], axis=1) / full
+    assert before.min() < 0.6 and after.min() > 0.9  # measured: 0.51 and 0.92
+
+
+def test_softening_leaves_the_rest_shape_alone(rig):
+    """Named failure: smoothing that also melts nose, fingers or muscles of an unbent body."""
+    from refine import Softener
+
+    V0 = np.asarray(rig.model.template_vertex_positions, float)
+    assert np.abs(Softener(rig)(V0, V0) - V0).max() < 1e-6
+
+
+def test_toes_touch_only_the_front_of_both_feet():
+    """Named failure: a shift that reaches the ankle, or a foot without gaps between its toes."""
+    from refine import GAPS, toes
+
+    V, d = np.asarray(rig_module.load_model().template_vertex_positions, float), toes()
+    moved = np.abs(d).max(1) > 1e-6
+    assert (V[moved][:, 1] - V[:, 1].min()).max() < 0.05 and np.linalg.norm(d, axis=1).max() < 0.03
+    for side in (1, -1):
+        for x0, _, x1, _ in GAPS:  # every one of the four gaps is cut from above
+            x = V[:, 0] * side * 1000
+            near = (x > x0 - 3) & (x < x1 + 3)
+            assert (d[near][:, 1] < -0.0025).sum() >= 2  # shallowest: 3 mm, right little toe
+
+
+def test_viewer_mesh_is_whole():
+    """Named failure: more points than 16 bits can number, or a face that points at a dropped point."""
+    from export3d import layout
+
+    used, quads, code = layout(rig_module.load_model())
+    assert len(used) == len(code) < 65536 and quads.max() == len(used) - 1 and set(code) == {0, 1, 2, 3}
+
+
+def test_close_up_camera_avoids_what_stands_in_front():
+    """Named failure: the close-up button for the face shows a knee."""
+    from export3d import visible
+
+    V = np.array([[-1, -1, 1], [1, -1, 1], [0, 1, 1]], float)  # one triangle in front (+z)
+    tree = (V[[0]], V[[1]] - V[[0]], V[[2]] - V[[0]])
+    assert not visible(tree, V, None, np.zeros(3), np.array([0, 0, 1.0]))
+    assert visible(tree, V, None, np.zeros(3), np.array([0, 0, -1.0]))

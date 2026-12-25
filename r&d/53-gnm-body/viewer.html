@@ -88,7 +88,7 @@ function setup(){
   prog=shader(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 c;uniform mat4 M;out vec3 N,W;out vec2 C;void main(){N=n;W=p;C=c;gl_Position=M*vec4(p,1.);}`,
   `in vec3 N,W;in vec2 C;uniform vec3 eye;out vec4 o;
   void main(){vec3 n=normalize(N),v=normalize(eye-W);if(dot(n,v)<0.)n=-n;float ao=C.x;
-   vec3 skin=vec3(.60,.385,.27);float k=C.y*3.;vec3 a=k<.5?skin:k<1.5?vec3(.86,.83,.79):k<2.5?vec3(.20,.12,.07):vec3(.015);
+   vec3 skin=vec3(.58,.35,.235);float k=C.y*3.;vec3 a=k<.5?skin:k<1.5?vec3(.86,.83,.79):k<2.5?vec3(.20,.12,.07):vec3(.015);
    vec3 L=normalize(vec3(-.55,.75,.62)),F=normalize(vec3(.9,.25,.4)),B=normalize(vec3(.2,.5,-1.));
    float key=max(dot(n,L)*.85+.15,0.),fill=max(dot(n,F),0.),back=max(dot(n,B),0.);
    vec3 sky=mix(vec3(.30,.27,.25),vec3(.62,.64,.68),n.y*.5+.5);
@@ -96,7 +96,7 @@ function setup(){
    vec3 col=a*(sky*ao*.85+vec3(1.10,1.02,.92)*key*mix(.35,1.,ao)*1.05+vec3(.30,.34,.40)*fill*ao+vec3(.40,.38,.34)*back*ao)*mix(warm,vec3(1.),.45);
    vec3 h=normalize(L+v);float s=pow(max(dot(n,h),0.),k>.5?90.:26.);col+=s*(k>.5?.55:.10)*ao;
    col+=pow(1.-max(dot(n,v),0.),3.)*.10*ao*vec3(1.,.95,.9);
-   o=vec4(pow(col/(col*.28+.80),vec3(1./2.2)),1.);}`);
+   o=vec4(pow(col/(col*.36+.92),vec3(1./2.2)),1.);}`);
   floorProg=shader(`layout(location=0)in vec2 q;uniform mat4 M;uniform float S;out vec2 u;void main(){u=q*.5+.5;gl_Position=M*vec4(q.x*S,-.001,q.y*S,1.);}`,
   `in vec2 u;uniform sampler2D t;out vec4 o;void main(){float r=length(u-.5)*2.;float a=texture(t,u).a*smoothstep(1.,.7,r);o=vec4(.17,.12,.09,1.)*a;}`);
   vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -157,9 +157,9 @@ const GNM=window.GNM={
     const center=[0,1,2].map(k=>(lo[k]+hi[k])/2);let r=0;for(let i=0;i<n;i++)r=Math.max(r,Math.hypot(P[i*3]-center[0],P[i*3+1]-center[1],P[i*3+2]-center[2]));
     const meta=POSES.find(p=>p.key===key),first=!current;current={key,info,center,radius:r*1.06,yaw:meta.yaw};floorShadow(P,center);
     look(new URLSearchParams(location.search).get("view")||"",first||cv.dataset.jump)}};
-function script(src){const s=document.createElement("script");s.src=src;s.onload=()=>s.remove();s.onerror=()=>still(wanted,"The 3D file could not be read.");document.head.append(s)}
+function script(src){const s=document.createElement("script");s.src=src;s.onload=()=>s.remove();s.onerror=()=>still(wanted,"The 3D file could not be read");document.head.append(s)}
 const load=key=>script(key+".js");
-function still(key,why){const p=POSES.find(p=>p.key===key)||POSES[0];cv.style.display="none";$("#bar").style.display="none";const i=$("#still");i.style.display="block";i.src=`../img/pose-${p.key}-a.jpg`;i.alt=p.name;$("#name").title=why}
+function still(key,why){const p=POSES.find(p=>p.key===key)||POSES[0];cv.style.display="none";$("#bar").style.display="none";const i=$("#still");i.style.display="block";i.src=`../img/pose-${p.key}-a.jpg`;i.alt=p.name;let n=$("#why");if(!n){n=document.createElement("p");n.id="why";n.className="note";n.style.cssText="position:absolute;left:22px;bottom:10px;margin:0";$("main").append(n)}n.textContent=why+": here is a still picture."}
 function choose(key){wanted=key;const p=POSES.find(p=>p.key===key);$("#name").textContent=p.name;
   for(const b of document.querySelectorAll("#list button"))b.setAttribute("aria-pressed",b.dataset.key===key);
   try{history.replaceState(null,"","#"+key)}catch(e){}

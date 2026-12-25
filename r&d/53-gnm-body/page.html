@@ -35,15 +35,16 @@ summary{cursor:pointer;color:var(--clay)}
 </head>
 <body><main>
 <h1>Google's body model on yoga poses</h1>
-<p class="lead">It holds all [[nposes]] yoga poses we set, the lotus and the headstand too. It cannot read a pose from a photo by itself, so we built that step: three of five photos came out right, two did not.</p>
+<p class="lead">It holds all [[nposes]] yoga poses we set, the lotus and the headstand too. It cannot read a pose from a photo by itself, so we built that step: four of five photos match from the camera's side, but only one is also right when you walk around it.</p>
+<p class="lead"><a href="3d/index.html"><b>Turn all [[nposes]] poses in 3D</b></a>, with close-ups of face, hands and feet.</p>
 <div class="hero">@@HERO@@</div>
 
 <h2>Is it useful?</h2>
 <div class="verdicts">@@VERDICTS@@</div>
 
 <h2>From picture to body</h2>
-<p>For each picture: the repo's own detector finds points on the body, and our fit moves the Google model until it matches them. The model's own part is only the body, never the reading of the picture. In Google's code the picture models are all for the head.</p>
-<p class="m">Measured against the detector's points, not against the real person. A small error does not mean the pose is right: Astavakrasana below fits well and faces the wrong way. Blue is the left side of the body, orange the right.</p>
+<p>For each picture: the repo's own detector finds points on the body, and our fit moves the Google model until it matches them. Google released a whole-body model (a preview, 21 December 2026), and that is the one used here. Only Google's part that reads a photo is for the head alone so far, so reading the pose is our own work.</p>
+<p class="m">Measured against the detector's points, not against the real person. A small error does not mean the pose is right: the squat below fits best of all but one, and yet leans wrongly in depth. Blue is the left side of the body, orange the right.</p>
 <h3>Five photos: [[photo_px]] px, [[photo_share]]% of body height on average</h3>
 @@PHOTOS@@
 <h3>Two wooden dolls, a drawing and two of this repo's own renders: [[other_px]] px, [[other_share]]%</h3>
@@ -57,15 +58,16 @@ summary{cursor:pointer;color:var(--clay)}
 
 <h2>The describer</h2>
 <p>Rules turn the joint angles into words and a name. I wrote my own label for each picture before it ran. Of [[named]] pictures with a named pose it found [[right]]; for the others it said "unknown". Wrong names: [[wrong]]. Of [[facts]] checked facts (knees, spine, what carries the body) [[facts_ok]] are right.</p>
-<p class="m">One rule was mended after a first run called a cobra Tadasana. The name rules were written by someone who had seen these pictures, so new pictures will do worse.</p>
+<p class="m">One rule was mended after a first run called a cobra Tadasana. The name rules and the starting shapes of the fit were written by someone who had seen these pictures, so new pictures will do worse.</p>
 
 <h2>The body alone</h2>
 <p>Every pose is a list of joint angles, then hands, feet and floor are pulled together until they touch.</p>
+<p><b>Google's part:</b> the body, its joints and its shapes. <b>Our part:</b> the pose angles, softer knees, hips and shoulders, the finger shapes, the closed eyes, the press on the floor, and the toes. Google's mesh has a smooth foot front without toes and one toe joint per foot; we shaped five simple toes, which bend together, not one by one.</p>
 @@GALLERY@@
 
 <h3>Where it breaks</h3>
-<p>Google says this first version has no trained correction for bent joints. That shows: folds are sharp, flesh does not press or bulge, and nothing stops one part from sinking into another. The forward bend loses 7% of its volume, the largest change of all.</p>
-<div class="grid">@@CLOSE@@</div>
+<p>Google says this first version has no trained correction for bent joints. That shows: folds are sharp, flesh does not press or bulge, and nothing stops one part from sinking into another. [[worst]] changes most: [[worst_raw]]% volume in Google's body. Our corrections make the joints look rounder but do not bring volume back: with them, and with the body pressed on the floor, it is [[worst_new]]%.</p>
+<div class="grid poses">@@CLOSE@@</div>
 
 <h3>Body shapes</h3>
 @@SHAPES@@
@@ -77,6 +79,9 @@ summary{cursor:pointer;color:var(--clay)}
 
 <h2>Laptop or MSI?</h2>
 @@MACHINES@@
+
+<h2>Next step</h2>
+<p>Try one hard pose, Natarajasana, as the guide for this repo's mannequin render: send the model's exact joints and depth picture instead of the stick figure read from a photo, and compare the two renders side by side. Google calls this a first release without trained corrections for bent joints; if a later one brings them, our softening can go.</p>
 
 <h2>What is measured and what is judged</h2>
 <p><b>Measured:</b> all errors in pixels, centimetres and percent, volumes, times, and the count of right names and facts. <b>Judged by eye:</b> the notes under each picture and the answers at the top. <b>Assumed:</b> a camera held level with a normal lens. For a photo taken from above, such as the sitting doll, the body is then tilted.</p>

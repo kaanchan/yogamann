@@ -1,38 +1,61 @@
 {
  "_about": "Judged by looking at the pictures. Numbers belong in page.py, which reads them from the result files.",
  "questions": [
-  {"q": "For pictures of poses?", "tone": "good", "a": "Yes, when we set the pose", "why": "Clean bodies from any side, in any build, easy and hard poses alike. Good for teaching pictures and sheets of poses. Not for close-ups of folded knees, hips or gripping hands. It has no clothes and no hair."},
-  {"q": "To guide this repo's mannequin renders?", "tone": "mid", "a": "Likely yes; not tried yet", "why": "A posed body gives exact joints, depth and outline, where today's guide is a flat stick figure that is misread in hard poses. My guess: this is the best use. From photos it works for clear poses; of five photos three came out right."},
-  {"q": "For the dancing Shiva?", "tone": "mid", "a": "As a guide for movement, not as the figure", "why": "The open wish there is the glide from one pose to the next (navaratri-sadhana 210). Blending joint angles gives that with limbs that keep their length; see the short film below. The standing foot still slides there and must be pinned. But the model has two arms, no ornaments and no fire, so the painted look must come from elsewhere."}
+  {
+   "q": "For pictures of poses?",
+   "tone": "good",
+   "a": "Yes, when we set the pose",
+   "why": "Clean bodies from any side, in any build, easy and hard poses alike, and you can turn them in 3D. Good for teaching pictures and sheets of poses. Tight folds (hip, crow wrist) still look thin up close. It has no clothes and no hair."
+  },
+  {
+   "q": "To guide this repo's mannequin renders?",
+   "tone": "mid",
+   "a": "Likely yes; not tried yet",
+   "why": "A posed body gives exact joints, depth and outline, where today's guide is a flat stick figure that is misread in hard poses. My guess: this is the best use. Set the pose by hand for this; a pose read from a photo is only safe from the photo's own side."
+  },
+  {
+   "q": "For the dancing Shiva?",
+   "tone": "mid",
+   "a": "As a guide for movement, not as the figure",
+   "why": "The open wish there is the glide from one pose to the next (navaratri-sadhana 210). Blending joint angles gives that with limbs that keep their length and a standing foot that stays put; see the short film below. But the model has two arms, no ornaments and no fire, so the painted look must come from elsewhere."
+  }
  ],
  "machines": "Both machines were busy with other work, so the times are rough. Use the MSI for batches: it needs nothing from the laptop.",
  "pictures": {
   "photo1": "Good from the camera. From the side the legs cross and one hand stands far out: the photo does not show that depth, so the fit guessed.",
-  "photo2": "Very good. Arms, legs and head all sit right, and the side view is believable.",
-  "photo3": "<b class='bad'>Wrong, although the error looks small.</b> The body faces away from the camera and the legs are mixed up. The detector misreads this pose in every direction we tried.",
+  "photo2": "Very good from the camera: arms, legs and head all sit right. From the side the body leans back as if sitting, and the squat is lost.",
+  "photo3": "Good from the camera, and it now faces the right way (before a rule for visible faces was added it faced away). The legs lie beside the arm instead of wrapping around it.",
   "photo4": "Legs and trunk are close. The arms are wrong: the far elbow is hidden behind the head and the detector puts it on the chest.",
   "photo5": "Very good, also from the side. The best of the ten.",
   "wood1": "Good from the camera. From the side the body leans, which the picture cannot tell.",
-  "wood2": "The outline is very good. The picture is taken from above and our camera is assumed level, so the body seems to stand on one foot instead of sitting.",
+  "wood2": "The outline is very good. The picture is taken from above and our camera is assumed level, so the body seems to hang in the air instead of sitting.",
   "draw": "Limbs sit on the drawing. The trunk bulges upward: a doll has a stiff trunk, the model bends its spine instead.",
-  "render1": "The raised arm is found only when the picture is turned for the detector. The hand on the floor and the arch are right; the knees should be straight.",
+  "render1": "The raised arm is found only when the picture is turned for the detector. The arch is right; the knees should be straight, and from the side the body leans.",
   "render4": "Good from the camera. From the side the trunk leans far back."
  },
  "poses": {
   "Tadasana": "Clean.",
-  "Vrikshasana": "Reads well; the foot rests at the knee, a little low.",
+  "Vrikshasana": "Good; the foot rests against the standing leg.",
   "Trikonasana": "Very good.",
-  "Virabhadrasana 2": "Very good; the front knee is slightly square.",
+  "Virabhadrasana 2": "Very good.",
   "Utkatasana": "Good.",
   "Adho Mukha Svanasana": "Good; hands lie flat, the heels come down.",
-  "Padmasana": "Reads as a lotus. Feet sink a little into the thighs.",
-  "Paschimottanasana": "Reads well. Belly and thighs meet in a hard fold; the hands do not hold the feet.",
+  "Padmasana": "Reads as a lotus, thumb and first finger touch. The shins sink a little into the thighs.",
+  "Paschimottanasana": "Reads well, and the hands now hold the feet. Belly and thighs meet in a hard fold.",
   "Bhujangasana": "Good.",
-  "Dhanurasana": "Good line. The hands lie on the ankles without gripping.",
-  "Sarvangasana": "Good. The neck is bent hard, as in life.",
-  "Shirshasana": "Good; the trunk arches more than it should.",
-  "Bakasana": "Good; the knees touch the arms. Sharp fold at wrist and knee.",
+  "Dhanurasana": "Good line; the hands hold the ankles.",
+  "Sarvangasana": "Good; the hands lie on the back. Some fingertips still sink in.",
+  "Shirshasana": "Good and nearly straight, fingers clasped behind the head.",
+  "Bakasana": "Good; the knees touch the arms. Sharp fold at the wrist.",
   "Natarajasana": "Very good.",
   "Ananda Tandava (dancing Shiva, two arms)": "The pose is clear with two of the four arms."
+ },
+ "close": {
+  "Paschimottanasana": "",
+  "Padmasana": "",
+  "Dhanurasana": "",
+  "Bakasana": "",
+  "Vrikshasana": "",
+  "Virabhadrasana 2": ""
  }
 }

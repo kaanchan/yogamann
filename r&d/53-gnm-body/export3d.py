@@ -80,6 +80,18 @@ def close_ups(rig, V, tri, angles, joints):
     return out
 
 
+def soft_shadow(ao, quads, code, eyes="open", rounds=6):
+    """Skin that runs into skin is black at single points, which looks like stitches: spread it over the neighbours.
+    Eyes lie in a hollow and would turn grey: open ones keep most of their light."""
+    q = quads.astype(int)
+    a, b = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]]).T
+    count = np.bincount(a, minlength=len(ao)) + np.bincount(b, minlength=len(ao))
+    for _ in range(rounds):
+        around = np.bincount(a, ao[b], len(ao)) + np.bincount(b, ao[a], len(ao))
+        ao = 0.4 * ao + 0.6 * around / np.maximum(count, 1)
+    return np.where(code > 0, np.maximum(ao, 0.75) if eyes == "open" else 0.05, ao)
+
+
 def b64(a):
     return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 
@@ -105,7 +117,7 @@ def main():
     index = []
     for n, p in poses.items():
         V = np.load(WORK / f"pose_{p['key']}.npz")["vertices"][used].astype(float)
-        ao = np.clip(np.load(WORK / f"pose_{p['key']}.ao.npy")[used], 0, 1)
+        ao = soft_shadow(np.clip(np.load(WORK / f"pose_{p['key']}.ao.npy")[used], 0, 1), quads, code, p["look"][2])
         a = to_vector(p["angles"])
         # refine.press moves only what touches the floor, so the skeleton is placed by the highest point
         raw, joints = rig.mesh(a, ground=False)
