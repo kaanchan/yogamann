@@ -133,6 +133,10 @@ def fit_panel(sol, panel, key, cands, keep=5):
             text, model = (t, model) if start == "step" else (text, t)
     # starts for the second solve: the best few, not the same pose from the same side twice
     starts = []
+    last = [n for n, k in enumerate(cands) if k["from"].startswith("step")][-2:] + [n for n, k in enumerate(cands) if k["from"].startswith("model")][-1:]
+    for n in last:  # the latest steps of the instruction always get their chance
+        starts.append(next(r for r in ranked if r[1] == n))
+    keep += len(last)
     for r in ranked:
         if all((r[1], r[2]) != (s[1], s[2]) or abs(np.angle(np.exp(1j * float(r[3][0] - s[3][0])))) > 0.6 for s in starts):
             starts.append(r)
@@ -157,7 +161,7 @@ def fit_panel(sol, panel, key, cands, keep=5):
             hit, err = joint_match(q[n], k2, w2)
             chk = sol.check(a[n : n + 1], root[n : n + 1], cand["c"])[0]
             away = float(((a[n] - a0[i]) / 40).square().mean().sqrt())
-            cost = err * 8 + (1 - hit) + 0.25 * len(physical(chk)) + 0.35 * away + sw * swap_cost(kp, w) + (0.25 if cand["from"] == "template" else 0)
+            cost = err * 8 + (1 - hit) + 0.25 * len(physical(chk)) + 0.35 * away + sw * swap_cost(kp, w) + cand.get("late", 0) + (0.45 if cand["from"] == "template" else 0)
             best.append((cost, a[n], root[n], cam[n], sw, cand))
     best.sort(key=lambda b: b[0])
     cost, a, root, cam, sw, cand = best[0]
@@ -173,6 +177,8 @@ def solve_states(sol, states, steps=220):
     if not states:
         return
     a0 = torch.stack([names_to_vec(s["a"]) for s in states])
+    for i, s in enumerate(states):  # the book draws the final pose: an early step costs more than a late one
+        s["late"] = 0.0 if s["from"] == "template" else 0.4 * (len(states) - 1 - i) / max(1, len(states) - 1)
     a, root, _ = sol.run(a0, [[(c, 1.0) for c in s["c"]] for s in states], steps=steps, upright=True)
     for i, s in enumerate(states):
         s.update(a0=a0[i], av=a[i], rv=root[i])
@@ -190,7 +196,8 @@ def practice(sol, p, panels, tpl, library=None, extra=None):
     for key, panel in panels.items():
         if not usable(panel):
             continue
-        text, pic = fit_panel(sol, panel, key, states + tpl)
+        use = [t for t in tpl if t["name"] in ("sit", "cross")] if panel["upper"] else tpl  # legs not drawn: take the seat from the text
+        text, pic = fit_panel(sol, panel, key, states + use)
         out["panels"][key] = dict(conf=panel["conf"], text=text and text[0], pic=pic[0])
         pics.append((key, text and text[1], pic[1]))
     out["seconds"] = round(time.time() - t0, 1)

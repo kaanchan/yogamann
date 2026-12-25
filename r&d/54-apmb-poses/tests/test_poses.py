@@ -99,3 +99,11 @@ def test_wide_shoulders_forbid_swapping_sides():
     assert swap_cost(kp, w) == 0  # side view
     kp[5], kp[6], kp[11], kp[12] = (0.15, 0), (-0.15, 0), (0.1, 0.4), (-0.1, 0.4)
     assert swap_cost(kp, w) > 0.6  # front view
+
+
+def test_second_leg_is_folded_too():
+    # bug of 25 Dec 2026: "bend the other leg and place the foot on the thigh" left that leg stretched to the side
+    k = keys("Sit with the legs straight.", "Bend one leg and place the foot on top of the opposite thigh.",
+             "Bend the other leg and place the foot on top of the opposite thigh.")[-1]
+    assert k["a"]["L_knee_flex"] > 120 and k["a"]["R_knee_flex"] > 120
+    assert {"L_ankle_top", "R_ankle_top"} <= {c[0] for c in k["c"]}

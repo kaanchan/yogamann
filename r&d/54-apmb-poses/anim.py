@@ -193,7 +193,7 @@ if __name__ == "__main__":  # anim.py ORDER ... | --share w/n
             af, rf, marks, score = solve(sol, key_path(rec, k))
             S = torch.cat([sol.b.skin(*sol.b.fk(af[i : i + 40], rf[i : i + 40])) for i in range(0, len(af), 40)]).numpy()
             np.savez(seq / f"{o:03d}-move.npz", A=transforms(sol, af, rf), view=view(f["cam"]), box=np.stack([S.min((0, 1)), S.max((0, 1))]))
-            (seq / f"{o:03d}.json").write_text(json.dumps(dict(order=o, panel=k, marks=marks, **score)))
+            (seq / f"{o:03d}.json").write_text(json.dumps(dict(order=o, panel=k, marks=marks, tag=__import__("os").environ.get("TAG", "r1"), **score)))
             print(o, rec["id"], k, score, flush=True)
         except Exception as e:  # logged with the practice; the others go on
             import traceback

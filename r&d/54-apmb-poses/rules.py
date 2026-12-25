@@ -632,7 +632,7 @@ START = [
     (r"^(assume|perform) sarvangasana", "shoulderstand"),
     (r"^(sit|assume|remain|adopt|perform|come|practise|sitting)[^.]*(vajrasana)", "vajra"),
     (r"(assume|sit|perform|fold the legs|adopt)[^.]*(?<!ardha )\bpadmasana", "lotus"),
-    (r"^(sit|assume|remain)[^.]*(cross-legged|meditat|comfortable|siddh|sukhasana)", "cross"),
+    (r"^(sit|assume|remain)[^.]*(cross-legged|meditat|comfortable|siddh|sukhasana)", "cross"), (r"^sit (quietly|with the (spine|back|head))", "cross"),
 ]  # fmt: skip
 START = [(re.compile(p, re.I), b) for p, b in START]
 
@@ -653,7 +653,7 @@ def read(p: dict, library: dict | None = None) -> dict:
             if ended:
                 break
             continue
-        found = False
+        found = folded = False
         ref = next((k for k in library if re.search(r"\b" + k.replace("-", r"[ -]") + r"\b", t, re.I)
                     and re.search(r"^(assume|sit in|perform|practi[sc]e|come into|come in|from|maintain|in)\b", t, re.I) and k != p["id"]), None)  # fmt: skip
         if ref:
@@ -675,8 +675,11 @@ def read(p: dict, library: dict | None = None) -> dict:
                     break
         for pat, fam, f in RULES:
             m = pat.search(t)
+            if f is bend_knee and folded:  # "bend the leg and place the foot on the thigh" is one action
+                continue
             if m and (not fam or s.fam in fam) and f(s, m, t) is not False:
                 found = True
+                folded = folded or f in (half_lotus, heel_in, butterfly)
         if found:
             hits += 1
         elif PART.search(t):
