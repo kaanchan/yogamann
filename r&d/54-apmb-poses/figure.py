@@ -98,14 +98,16 @@ def build(sol):
     c_neck = neck + np.array([0, -0.012, 0.012])
     d_neck = np.linalg.norm((V - c_neck) / [1.0, 0.85, 1.0], axis=1) - 0.088  # a round neck line close to the neck
     up = W[:, k("head")] + W[:, k("neck")]
-    d_neck = np.where(V[:, 1] > neck[1] + 0.01, np.minimum(d_neck, (0.45 - up) * 0.06), d_neck)  # throat and nape stay free
+    low = np.where(V[:, 2] < neck[2], 0.035, 0.01)  # behind, the edge runs straight across the nape
+    d_neck = np.where(V[:, 1] > neck[1] + low, np.minimum(d_neck, (0.45 - up) * 0.06), d_neck)  # throat and nape stay free
+    d_neck = np.where((V[:, 2] < neck[2] - 0.005) & (V[:, 1] <= neck[1] + 0.035), np.maximum(d_neck, neck[1] + 0.035 - V[:, 1]), d_neck)
     d_wrist = np.full(len(V), 1.0)
     for s in ("left", "right"):
         e, h = j(f"{s}_elbow"), j(f"{s}_hand")
         ax = (h - e) / np.linalg.norm(h - e)
         d = (h - V) @ ax + 0.0
         d_wrist = np.where(arm[s] > 0.35, np.minimum(d_wrist, d), d_wrist)
-    hem = j("left_leg")[1] - 0.005
+    hem = j("left_leg")[1] + 0.035  # above the fold of the hip
     d_hem = np.where(arms > 0.35, 1.0, V[:, 1] - hem)
     d_top = np.minimum(np.minimum(d_neck, d_wrist), d_hem)
     # leggings: from under the top to the ankles

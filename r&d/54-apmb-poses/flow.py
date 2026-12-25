@@ -68,12 +68,14 @@ def ready(sol):
     for i in range(n):
         for j in range(i + 1, n):
             pair = {grp[i], grp[j]}
+            if "trunk" not in pair and "head" not in pair:
+                sol.rr[i, j] *= 1.25  # limb beside limb: the full thickness
             if "trunk" in pair and len(pair) == 2:  # the far half of thigh and upper arm must stay out of the trunk
                 limb = i if grp[j] == "trunk" else j
                 if grp[limb].endswith(("thigh", "upperarm")) and part[limb] >= 2:
                     m[i, j] = True
                     if grp[limb].endswith("thigh"):  # the knee passes under the chest, not through it
-                        sol.rr[i, j] *= 1.3
+                        sol.rr[i, j] *= 1.5
     sol.mask = m
     return sol
 

@@ -3,8 +3,8 @@
 World: Y up, the body faces +Z, the balls of the feet stand at z = 0. FEET_BACK is the way the feet go back;
 flow.py finds it, because steps 5 to 8 keep hands and feet in place. No book text here, only what was read from it.
 """
-FX, HX, HZ = 0.05, 0.215, -0.012  # half distance of the feet, of the hands; hands beside the balls of the feet
-PY, PZ = 1.28, 0.07  # middle of the hands in front of the chest
+FX, HX, HZ = 0.05, 0.23, -0.012  # half distance of the feet, of the hands; hands beside the balls of the feet
+PY, PZ = 1.27, 0.135  # middle of the hands in front of the chest
 DOWN = dict(wrist_pron=85, wrist_flex=-80)  # palm down on the floor, fingers to the front
 
 
@@ -12,7 +12,7 @@ DOWN = dict(wrist_pron=85, wrist_flex=-80)  # palm down on the floor, fingers to
 def keys():
     """[(name, step number or 0, angles, hands, left foot, right foot, extra)]
     hands: floor | pray | air; foot: front | back (toes turned under) | flatback | (z share, height) in the air."""
-    pray = dict(ankle_point=2, root_pitch=2, hip_flex=0, arm_flex=32, arm_abd=8, arm_rot=-38, elbow_flex=122, wrist_flex=-55, neck_flex=-20, spine_flex=-10)
+    pray = dict(ankle_point=2, root_pitch=2, hip_flex=0, arm_flex=46, arm_abd=26, arm_rot=-62, elbow_flex=102, wrist_flex=-72, wrist_pron=50, neck_flex=-20, spine_flex=-10)
     up = dict(root_pitch=-3, hip_flex=-9, spine_flex=-24, neck_flex=-24, arm_flex=173, arm_abd=30, clav_up=28, knee_flex=0, ankle_point=-4)
     hinge = dict(root_pitch=52, hip_flex=60, spine_flex=8, neck_flex=-5, arm_flex=152, arm_abd=30, clav_up=26, ankle_point=8, knee_flex=0)
     fold = dict(root_pitch=126, hip_flex=129, spine_flex=62, neck_flex=18, arm_flex=112, elbow_flex=14, ankle_point=3, knee_flex=0, **DOWN)
@@ -22,7 +22,7 @@ def keys():
     eight = dict(root_pitch=108, spine_flex=-32, neck_flex=-58, hip_flex=52, knee_flex=48, ankle_point=-20, toe_flex=-62, arm_flex=-28, arm_abd=12, elbow_flex=125, **DOWN)
     cobra = dict(root_pitch=74, spine_flex=-50, neck_flex=-58, hip_flex=-14, knee_flex=14, ankle_point=-28, toe_flex=-68, arm_flex=48, elbow_flex=36, arm_abd=4, **DOWN)
     tips = dict(lunge, root_pitch=30, spine_flex=-50, neck_flex=-60, wrist_flex=-25, finger_flex=-68, clav_up=-6, arm_flex=16)  # on the fingers, as the drawing of step 4 shows
-    swing = lambda s, o: dict(root_pitch=92, spine_flex=28, neck_flex=-12, arm_flex=88, elbow_flex=5, **DOWN,  # noqa: E731
+    swing = lambda s, o: dict(root_pitch=96, spine_flex=42, neck_flex=-12, arm_flex=88, elbow_flex=5, **DOWN,  # noqa: E731
                               **{f"{s}_hip_flex": 112, f"{s}_knee_flex": 88, f"{s}_ankle_point": 8}, **o)
     front = lambda s: {f"{s}_hip_flex": 118, f"{s}_knee_flex": 52, f"{s}_ankle_point": -18}  # noqa: E731
     behind = lambda s: {f"{s}_hip_flex": 48, f"{s}_knee_flex": 18, f"{s}_ankle_point": -18, f"{s}_toe_flex": -45}  # noqa: E731
