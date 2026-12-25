@@ -17,7 +17,7 @@ import numpy as np
 import torch
 
 import rules
-from solve import SWAP, Solver, fit_camera, joint_match, names_to_vec, physical, picture_points
+from solve import SWAP, Solver, fit_camera, joint_match, names_to_vec, physical, picture_maps, picture_points
 from body import NAMES, T
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,9 +25,9 @@ WORK, PANELS = ROOT / "work", ROOT / "panels"
 TPL = [b for b in rules.BASE if b not in ("sit_lean",)]
 
 
-def tidy(contacts):
-    """Contacts of a floor pose that the picture may contradict stay soft; others are kept."""
-    return [list(c) for c in contacts]
+def usable(panel):
+    """A drawing of a body, not only a hand, a foot or a head."""
+    return panel["upper"] or panel["conf"] >= 0.47 and (panel["legs"] >= 0.45 or panel["order"] == 62)
 
 
 def template(name):
@@ -120,6 +120,7 @@ def fit_panel(sol, panel, key, cands, keep=5):
     """cands: [{"a", "c", "from"}] solved poses. -> (text result, picture result, pictures)"""
     gray = cv2.imread(str(PANELS / f"{key}.png"), cv2.IMREAD_GRAYSCALE)
     kp, w, size, c = picture_points(panel)
+    img = picture_maps(gray, kp, w, size, c)
     A, R = torch.stack([k["av"] for k in cands]), torch.stack([k["rv"] for k in cands])
     ranked = fit_camera(sol, A, R, kp, w)
     texts = [r for r in ranked if cands[r[1]]["from"] != "template"]
@@ -146,7 +147,7 @@ def fit_panel(sol, panel, key, cands, keep=5):
         k2, w2 = (kp[SWAP], w[SWAP]) if sw else (kp, w)
         tg = (torch.tensor(k2, dtype=T), torch.tensor(w2, dtype=T))
         a, root, cam = sol.run(a0[ii], [con[i] for i in ii], steps=280, kp=tg, cam=torch.stack([starts[i][3] for i in ii]),
-                               root0=torch.stack([R[starts[i][1]] for i in ii]), free=1.35)  # fmt: skip
+                               root0=torch.stack([R[starts[i][1]] for i in ii]), free=1.35, img=img)  # fmt: skip
         with torch.no_grad():
             q = sol.project(sol.b.coco(*sol.b.fk(a, root)), cam).numpy()
         for n, i in enumerate(ii):
@@ -182,7 +183,7 @@ def practice(sol, p, panels, tpl, library=None, extra=None):
              check=sol.check(s["av"][None], s["rv"][None], s["c"])[0]) for s in states])  # fmt: skip
     pics = []
     for key, panel in panels.items():
-        if panel["conf"] < 0.45:
+        if not usable(panel):
             continue
         text, pic = fit_panel(sol, panel, key, states + tpl)
         out["panels"][key] = dict(conf=panel["conf"], text=text and text[0], pic=pic[0])
@@ -205,7 +206,12 @@ if __name__ == "__main__":
     sol = Solver()
     tpl = [dict(template(n), name=n, **{"from": "template"}) for n in TPL]
     solve_states(sol, tpl)
-    for o in map(int, sys.argv[1:]):
+    todo = [int(x) for x in sys.argv[1:] if x.isdigit()]
+    if "--share" in sys.argv:  # part w of n of the whole book; finished practices are skipped
+        w, n = map(int, sys.argv[sys.argv.index("--share") + 1].split("/"))
+        todo = [o for o in sorted(L) if o % n == w and any(v["order"] == o and usable(v) for v in P.values())]
+        todo = [o for o in todo if not (WORK / f"{o:03d}.json").exists()]
+    for o in todo:
         try:
             out, pics = practice(sol, L[o], {k: v for k, v in P.items() if v["order"] == o}, tpl)
             save(out, pics)

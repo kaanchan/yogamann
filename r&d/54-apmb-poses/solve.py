@@ -46,13 +46,14 @@ class Solver:
         return torch.relu(self.rr - d) * self.mask
 
     @staticmethod
-    def project(X, cam):
+    def project(Y, cam, X=None):
         """cam (B, 6): yaw, pitch (radians), log scale, tx, ty, log distance -> picture points (y down)."""
         y, p, s, tx, ty, ld = cam.unbind(1)
         cy, sy, cp, sp = torch.cos(y), torch.sin(y), torch.cos(p), torch.sin(p)
+        X = Y if X is None else X  # the joints give the middle, also when skin is projected
         # the camera stands at yaw y from the front, raised by p, and looks at the middle of the body
         C = X.mean(1, keepdim=True)
-        q = X - C
+        q = Y - C
         x1 = cy[:, None] * q[..., 0] - sy[:, None] * q[..., 2]
         z1 = sy[:, None] * q[..., 0] + cy[:, None] * q[..., 2]
         y2 = cp[:, None] * q[..., 1] - sp[:, None] * z1
@@ -62,7 +63,7 @@ class Solver:
         return torch.stack([x1 * f + tx[:, None], -y2 * f + ty[:, None]], -1)
 
     # ---- the solver ----------------------------------------------------------
-    def run(self, a0, contacts, steps=260, free=1.0, kp=None, cam=None, w2d=1.0, fix=None, smooth=0.0, root0=None, frames=None, lr=1.6):
+    def run(self, a0, contacts, steps=260, free=1.0, kp=None, cam=None, w2d=1.0, fix=None, smooth=0.0, root0=None, frames=None, lr=1.6, img=None, slide=False):
         """a0 (B, D) wanted angles; contacts: one list, or per row a list of (contact, weight).
 
         kp = (points (25, 2) normalised, weights (25,)) for one picture; cam (B, 6) start cameras.
@@ -101,13 +102,27 @@ class Solver:
                 com = self.b.com(P)
                 if k % 20 == 0 or pull is None:
                     pull = self.support_target(S.detach(), com.detach())
-                loss = loss + (com[:, [0, 2]] - pull).square().sum() * 25
+                loss = loss + (com[:, [0, 2]] - pull).square().sum() * (25 if k < steps * 0.6 else 160)
             if kp is not None:
                 q = self.project(self.b.coco(G, P), cam)
                 d = (q - kp[0]).square().sum(-1)
                 loss = loss + (kp[1] * d / (d + 0.02) * 0.9 + kp[1] * d * 6).sum() * w2d
+                if img is not None:
+                    far, black = img  # map of the distance into the empty paper; places in the black clothes
+                    qs = self.project(S, cam, X=self.b.coco(G, P))
+                    grid = qs.clamp(-0.98, 0.98)[:, None]
+                    out = torch.nn.functional.grid_sample(far.expand(B, 1, *far.shape[-2:]), grid, align_corners=False)[:, 0, 0]
+                    loss = loss + (out.clamp(max=0.15).square().mean(1) * 700).sum() * w2d
+                    if len(black):
+                        gap = torch.cdist(black[None].expand(B, -1, -1), qs).min(2).values
+                        loss = loss + (torch.relu(gap - 0.015).clamp(max=0.2).square().mean(1) * 250).sum() * w2d
                 loss = loss + torch.relu(cam[:, 1] - 0.75).square().sum() * 20 + torch.relu(-0.02 - cam[:, 1]).square().sum() * 20
                 loss = loss + (cam[:, 5] - 1.7).square().sum() * 0.3
+            if slide:  # a place that rests on the floor in two neighbouring frames stays where it is
+                for n, c in enumerate(uniq):
+                    if c[1] == "floor":
+                        p = self.b.site(G, P, c[0])[:, [0, 2]]
+                        loss = loss + ((p[1:] - p[:-1]).square().sum(1) * torch.minimum(W[1:, n], W[:-1, n])).sum() * 150
             if smooth:
                 loss = loss + (a[1:] - a[:-1]).square().sum() * smooth * 1e-3 + (root[1:] - root[:-1]).square().sum() * smooth * 30
                 if B > 2:
@@ -123,8 +138,8 @@ class Solver:
 
     @staticmethod
     def _weights(contacts, B):
-        rows = contacts if contacts and isinstance(contacts[0], list) and contacts[0] and isinstance(contacts[0][0], (list, tuple)) \
-            and not isinstance(contacts[0][0], str) else [[(c, 1.0) for c in contacts]] * B  # fmt: skip
+        by_row = any(isinstance(r, list) and r and isinstance(r[0], tuple) for r in contacts)
+        rows = contacts if by_row else [[(c, 1.0) for c in contacts]] * B
         uniq, at = [], {}
         for row in rows:
             for c, _ in row:
@@ -221,6 +236,35 @@ def picture_points(panel: dict):
     return (p - c) / size, w, size, c
 
 
+def picture_maps(gray, kp, w, size, c, n=192):
+    """-> (map (1, 1, n, n) over [-1, 1]: how deep a place lies in the empty paper; points in the black clothes) or None."""
+    import cv2
+
+    ink = cv2.dilate((gray < 215).astype(np.uint8), np.ones((3, 3), np.uint8))
+    white = cv2.copyMakeBorder(1 - ink, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
+    _, lab = cv2.connectedComponents(white, connectivity=4)
+    paper = ((lab == lab[0, 0]) & (white > 0)).astype(np.uint8)
+    pad = int(size)  # the map must reach beyond the picture
+    deep = cv2.distanceTransform(cv2.copyMakeBorder(paper, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=1), cv2.DIST_L2, 5) / size
+    g = np.linspace(-1 + 1 / n, 1 - 1 / n, n)
+    X, Y = np.meshgrid(g * size + c[0] + pad + 1, g * size + c[1] + pad + 1)
+    far = cv2.remap(deep.astype(np.float32), X.astype(np.float32), Y.astype(np.float32), cv2.INTER_LINEAR, borderValue=0.3)
+    main = [i for i in range(5, 17) if w[i] > 0]
+    at = [far[min(n - 1, max(0, int((kp[i, 1] + 1) / 2 * n))), min(n - 1, max(0, int((kp[i, 0] + 1) / 2 * n)))] for i in main]
+    if sum(v > 0.02 for v in at) > 2:  # the outline is open: the paper runs into the body
+        far = far * 0
+    dark = cv2.morphologyEx((gray < 70).astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    m, lab, st, cen = cv2.connectedComponentsWithStats(dark)
+    hips = (kp[11] + kp[12]) / 2
+    pts = []
+    for i in range(1, m):
+        ys, xs = np.nonzero(lab == i)
+        q = (np.stack([xs, ys], 1) - c) / size
+        if len(q) > 80 and np.linalg.norm(q - hips, axis=1).min() < 0.05:
+            pts.append(q[np.linspace(0, len(q) - 1, 40).astype(int)])
+    return torch.tensor(far, dtype=T)[None, None], torch.tensor(np.concatenate(pts) if pts else np.zeros((0, 2)), dtype=T)
+
+
 def joint_match(q, kp, w):
     """Share of the 12 main joints (seen by the detector) closer than 8 % / mean error, in body sizes on the picture."""
     d = np.linalg.norm(q - kp, axis=1)[5:17]
@@ -258,4 +302,4 @@ def fit_camera(sol: Solver, a, root, kp, w, steps=120):
     return sorted(((float(c[i]), i // 24, bool(sw[i]), cams[i].detach()) for i in range(len(c))), key=lambda r: r[0])
 
 
-__all__ = ["Solver", "INDEX", "names_to_vec", "fit_camera", "joint_match", "physical", "picture_points", "SWAP"]
+__all__ = ["Solver", "INDEX", "names_to_vec", "fit_camera", "joint_match", "physical", "picture_points", "picture_maps", "SWAP"]

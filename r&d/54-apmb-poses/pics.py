@@ -20,6 +20,12 @@ import numpy as np
 BODY = range(5, 17)
 UP = 3  # enlargement of the small e-book pictures
 
+# drawings that touch each other: (practice, panel found) -> parts as shares of its box (x0, y0, x1, y1)
+CUTS = {(21, 1): [(0, 0, 0.44, 1), (0.44, 0, 1, 1)], (79, 0): [(0, 0, 0.53, 1), (0.45, 0, 1, 0.75)],
+        (110, 0): [(0, 0, 0.55, 0.68), (0.44, 0.3, 1, 1)], (134, 0): [(0, 0, 0.52, 1), (0.48, 0, 1, 1)],
+        (135, 0): [(0, 0, 0.5, 1), (0.46, 0, 1, 1)], (155, 0): [(0, 0, 0.52, 0.74), (0.48, 0.28, 1, 1)]}  # fmt: skip
+UPPER = {13, 14, 15, 34, 39, 195, 232, 233}  # the drawing ends at the waist: only the upper joints count
+
 
 def panels(gray: np.ndarray) -> list[tuple[int, int, int, int]]:
     """Boxes (x, y, w, h) of the drawings, in reading order; captions and marks are dropped."""
@@ -87,10 +93,15 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     pose, res = load_pose(Path("models")), {}
     for p in L:
-        n = 0
+        n = found = 0
         for f in p["pics"]:
             g = cv2.imdecode(np.frombuffer(z.read(f), np.uint8), cv2.IMREAD_GRAYSCALE)
+            boxes = []
             for x, y, w, h in panels(g):
+                parts = CUTS.get((p["order"], found), [(0, 0, 1, 1)])
+                found += 1
+                boxes += [(x + int(a * w), y + int(b * h), int((c - a) * w), int((d - b) * h)) for a, b, c, d in parts]
+            for x, y, w, h in boxes:
                 m = 12
                 pad = cv2.copyMakeBorder(g, m, m, m, m, cv2.BORDER_CONSTANT, value=255)[y : y + h + 2 * m, x : x + w + 2 * m]
                 big = cv2.resize(pad, None, fx=UP, fy=UP, interpolation=cv2.INTER_CUBIC)
@@ -98,7 +109,9 @@ if __name__ == "__main__":
                 n += 1
                 cv2.imwrite(str(out / f"{key}.png"), big)
                 k, s, t, m2 = detect(pose, cv2.cvtColor(big, cv2.COLOR_GRAY2BGR))
-                res[key] = dict(order=p["order"], pic=f, size=[big.shape[1], big.shape[0]], turns=t, conf=round(m2, 2),
+                if p["order"] in UPPER:
+                    s[11:23] = 0
+                res[key] = dict(upper=p["order"] in UPPER, legs=round(float(np.mean(s[11:17])), 2), order=p["order"], pic=f, size=[big.shape[1], big.shape[0]], turns=t, conf=round(m2, 2),
                                 pts=np.round(k, 1).tolist(), score=np.round(s, 2).tolist())  # fmt: skip
         print(p["order"], p["id"], n, flush=True)
     json.dump(res, open(out / "panels.json", "w"))
