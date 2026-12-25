@@ -136,7 +136,7 @@ def main():
     glide = ""
     if (WORK / "glide.mp4").exists():
         shutil.copy(WORK / "glide.mp4", IMG / "glide.mp4")
-        glide = "<figure class='glide'><video src='img/glide.mp4' controls loop muted playsinline preload='metadata'></video><figcaption>Standing, dancing Shiva, Natarajasana and back. Only the joint angles are blended.</figcaption></figure>"
+        glide = "<figure class='glide'><video src='img/glide.mp4' controls loop muted playsinline preload='metadata'></video><figcaption>Standing, dancing Shiva, Natarajasana and back. The joint angles are blended; we added a small lift of the free leg by hand so that the standing foot stays down.</figcaption></figure>"
     machines = "<p>The laptop's picture was not made: its graphics card was taken all night.</p>"
     if {"msi", "laptop"} <= set(cmp_):
         t = {w: sum(cmp_[w]["per_picture_s"].values()) / 3 for w in ("msi", "laptop")}
