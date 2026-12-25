@@ -1,0 +1,104 @@
+"""Book pictures -> panels, and 2D joints on each panel from the repo's detector (RTMW, 133 points).
+
+    python pics.py book.epub practices.json out/      -> out/NNN-k.png, out/panels.json
+
+A picture can hold several drawings (stages, variations). Drawings are the big connected groups of ink.
+The detector gets the whole panel as its box, at 0/90/180/270 degrees; the turn with the best mean
+confidence of the 12 main joints is kept, because it knows upright people best.
+"""
+from __future__ import annotations
+
+import io
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+BODY = range(5, 17)
+UP = 3  # enlargement of the small e-book pictures
+
+
+def panels(gray: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """Boxes (x, y, w, h) of the drawings, in reading order; captions and marks are dropped."""
+    ink = (gray < 215).astype(np.uint8)  # pale ghost lines count too
+    n, _, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(ink, np.ones((13, 13), np.uint8)))
+    boxes = [tuple(int(v) for v in st[i][:4]) for i in range(1, n)]
+    big = max((w * h for _, _, w, h in boxes), default=0)
+    keep = [b for b in boxes if b[2] * b[3] > 0.25 * big and b[2] > 40 and b[3] > 25]
+    keep = [b for b in keep if not any(o != b and o[0] <= b[0] + 3 and o[1] <= b[1] + 3 and o[0] + o[2] >= b[0] + b[2] - 3
+                                       and o[1] + o[3] >= b[1] + b[3] - 3 for o in keep)]  # fmt: skip
+    # drawings whose boxes overlap a lot belong together (an arrow or a ghost limb around the body)
+    merged = True
+    while merged:
+        merged = False
+        for i, a in enumerate(keep):
+            for b in keep[i + 1:]:
+                w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+                h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+                if w > 0 and h > 0 and w * h > 0.12 * min(a[2] * a[3], b[2] * b[3]):
+                    x, y = min(a[0], b[0]), min(a[1], b[1])
+                    keep = [c for c in keep if c not in (a, b)] + [
+                        (x, y, max(a[0] + a[2], b[0] + b[2]) - x, max(a[1] + a[3], b[1] + b[3]) - y)]  # fmt: skip
+                    merged = True
+                    break
+            if merged:
+                break
+    return sorted(keep, key=lambda b: (b[1] + b[3] > keep[0][1] + keep[0][3] * 1.8, b[0]))
+
+
+def turn_back(p: np.ndarray, turns: int, w: int, h: int) -> np.ndarray:
+    """Points found on np.rot90(img, turns) -> points on img (w, h = size of img)."""
+    x, y = p[:, 0], p[:, 1]
+    if turns == 1:
+        return np.stack([w - 1 - y, x], 1)
+    if turns == 2:
+        return np.stack([w - 1 - x, h - 1 - y], 1)
+    if turns == 3:
+        return np.stack([y, h - 1 - x], 1)
+    return p
+
+
+def detect(pose, bgr: np.ndarray):
+    """-> (points (133, 2) in pixels of bgr, scores (133,), turns)."""
+    h, w = bgr.shape[:2]
+    best = None
+    for t in range(4):
+        im = np.ascontiguousarray(np.rot90(bgr, t))
+        k, s = pose(im, bboxes=[[0, 0, im.shape[1], im.shape[0]]])
+        k, s = np.asarray(k[0], float), np.asarray(s[0], float)
+        m = float(np.mean(np.clip(s[list(BODY)], 0, 10)))
+        if best is None or m > best[3]:
+            best = (turn_back(k, t, w, h), s, t, m)
+    return best
+
+
+def load_pose(models: Path):
+    from rtmlib import RTMPose
+
+    f = next(models.glob("rtmw*.onnx"))
+    return RTMPose(str(f), model_input_size=(192, 256), to_openpose=False, backend="onnxruntime", device="cpu")
+
+
+if __name__ == "__main__":
+    z, L, out = zipfile.ZipFile(sys.argv[1]), json.load(open(sys.argv[2], encoding="utf-8")), Path(sys.argv[3])
+    out.mkdir(parents=True, exist_ok=True)
+    pose, res = load_pose(Path("models")), {}
+    for p in L:
+        n = 0
+        for f in p["pics"]:
+            g = cv2.imdecode(np.frombuffer(z.read(f), np.uint8), cv2.IMREAD_GRAYSCALE)
+            for x, y, w, h in panels(g):
+                m = 12
+                pad = cv2.copyMakeBorder(g, m, m, m, m, cv2.BORDER_CONSTANT, value=255)[y : y + h + 2 * m, x : x + w + 2 * m]
+                big = cv2.resize(pad, None, fx=UP, fy=UP, interpolation=cv2.INTER_CUBIC)
+                key = f"{p['order']:03d}-{n}"
+                n += 1
+                cv2.imwrite(str(out / f"{key}.png"), big)
+                k, s, t, m2 = detect(pose, cv2.cvtColor(big, cv2.COLOR_GRAY2BGR))
+                res[key] = dict(order=p["order"], pic=f, size=[big.shape[1], big.shape[0]], turns=t, conf=round(m2, 2),
+                                pts=np.round(k, 1).tolist(), score=np.round(s, 2).tolist())  # fmt: skip
+        print(p["order"], p["id"], n, flush=True)
+    json.dump(res, open(out / "panels.json", "w"))
