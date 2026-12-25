@@ -4,7 +4,7 @@ World: Y up, the body faces +Z, the balls of the feet stand at z = 0. FEET_BACK 
 flow.py finds it, because steps 5 to 8 keep hands and feet in place. No book text here, only what was read from it.
 """
 FX, HX, HZ = 0.05, 0.23, -0.012  # half distance of the feet, of the hands; hands beside the balls of the feet
-PY, PZ = 1.27, 0.135  # middle of the hands in front of the chest
+PY, PZ = 1.27, 0.108  # middle of the hands in front of the chest
 DOWN = dict(wrist_pron=85, wrist_flex=-80)  # palm down on the floor, fingers to the front
 
 

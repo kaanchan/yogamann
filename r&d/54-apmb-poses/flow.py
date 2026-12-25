@@ -161,6 +161,10 @@ def pins_of(sol, key, L):
     for n in SEQ.FLOOR.get(name, []):
         out[n] = ([None, 0.006, None], 0.8)
     out.update(SEQ.NEAR.get(name, {}))
+    if name == "prayer":  # upright: hips and shoulders over the ankles
+        ankle = sol.h["heel_z"] + 0.05
+        for s in "LR":
+            out[f"{s}_hip"], out[f"{s}_shoulder"] = ([None, None, ankle + 0.03], 1.0), ([None, None, ankle], 1.0)
     return out
 
 

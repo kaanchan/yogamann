@@ -107,11 +107,11 @@ def build(sol):
         ax = (h - e) / np.linalg.norm(h - e)
         d = (h - V) @ ax + 0.0
         d_wrist = np.where(arm[s] > 0.35, np.minimum(d_wrist, d), d_wrist)
-    hem = j("left_leg")[1] + 0.035  # above the fold of the hip
+    hem = j("left_leg")[1] + 0.065  # above the fold of the hip
     d_hem = np.where(arms > 0.35, 1.0, V[:, 1] - hem)
     d_top = np.minimum(np.minimum(d_neck, d_wrist), d_hem)
     # leggings: from under the top to the ankles
-    d_leg = np.where(arms > 0.35, -1.0, np.minimum(j("left_leg")[1] + 0.10 - V[:, 1], V[:, 1] - (j("left_foot")[1] + 0.045)))
+    d_leg = np.where(arms > 0.35, -1.0, np.minimum(j("left_leg")[1] + 0.14 - V[:, 1], V[:, 1] - (j("left_foot")[1] + 0.045)))
     # hair: a cap from the forehead over the ears down to the nape
     head = W[:, k("head")] + W[:, k("neck")]
     ear = V[r.surface[3][1]]
@@ -123,7 +123,7 @@ def build(sol):
     is_ear = (np.linalg.norm(e / [1.0, 1.35, 1.0], axis=1) < 0.030) & (np.abs(V[:, 0]) > abs(ear[0]) - 0.017)
     d_hair = np.where(is_ear, -0.01, d_hair)
     # cloth and hair lie on the skin
-    out = 0.007 * smooth(d_top, -0.002, 0.006) + 0.004 * smooth(d_leg, -0.002, 0.006) * (d_top < 0) + 0.011 * smooth(d_hair, -0.002, 0.018)
+    out = 0.004 * smooth(np.maximum(d_top, d_leg), -0.002, 0.006) + 0.003 * smooth(d_top, -0.02, 0.025) + 0.011 * smooth(d_hair, -0.002, 0.018)
     out *= np.where(is_ear, 0, 1)
     V1 = V + N * out[:, None]
     # which limb, for the lighter near and the darker far one
