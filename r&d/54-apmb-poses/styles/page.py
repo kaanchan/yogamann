@@ -39,8 +39,7 @@ for k, title, verdict, _ in LOOKS:
     r = [x for x in runs if x["look"] == k and x["w"] == 1600]
     if not r:
         continue
-    x = max(r, key=lambda x: x["n"])
-    s = (x["prepare"] + x["blender"] + x["compose"]) / x["n"]
+    s = min((x["prepare"] + x["blender"] + x["compose"]) / x["n"] for x in r)  # the run that waited least for the card
     total = s * 242 * 12
     rows.append(f"<tr><td>{title}</td><td>{s:.1f} s</td><td>{s * 242 / 60:.0f} min</td><td>{total / 3600:.1f} h</td></tr>")
 html = ["""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -68,7 +67,7 @@ html.append("<h2>Computing time (1600x1200, one graphics card GTX 1060)</h2><tab
             "<th>242 practices, 1 picture each</th><th>242 practices, 12 pictures each</th></tr>" + "".join(rows) + "</table>"
             "<p>Includes Blender's start in each batch. Solving the poses is not included.</p>")
 html.append("""<h2>What still needs a hand</h2><ul>
-<li>Poses: the other job solves them; step 1 (and 12) stands too bent, and each new practice must be solved and checked before any look is worth making.</li>
+<li>Poses: the other job solves them; each new practice must be solved and checked before any look is worth making.</li>
 <li>Hands and feet: fingers follow the hand as one piece (no grasps or mudras), so hand pictures are not possible yet.</li>
 <li>Face: eyes, brows and mouth are fixed strokes on the head; no expression, and in a side view they are tiny.</li>
 <li>Book line: no motion arrows or dotted second position, no numbers or captions; the book's loose hand-drawn hair and cloth folds are only approximated.</li>

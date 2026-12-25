@@ -21,13 +21,19 @@ J_ = NAMES.index
 BASE = list(NAMES)
 
 
-def use_joints(count):
-    """the joint list of a pose file: 22 joints, or 24 with a knuckle joint after each hand."""
+def use_joints(J):
+    """the joint list of a pose file: 22 joints; 24 with a knuckle joint after each hand; 32 = those 24 and helper
+    joints at the end, each of which counts as part of the joint it sits on."""
+    count = min(len(J), 24)
     names = list(BASE)
     if count == 24:
         for side in ("right", "left"):
             names.insert(names.index(f"{side}_hand") + 1, f"{side}_hand_middle_1")
-    assert len(names) == count, f"pose file has {count} joints; scene.py knows 22 or 24"
+    assert len(names) == count, f"pose file has {len(J)} joints; scene.py knows 22, 24 or more with helpers last"
+    for i in range(count, len(J)):
+        near = names[int(np.linalg.norm(J[:count] - J[i], axis=1).argmin())]
+        PART[f"{near}~{i}"] = PART[near]
+        names.append(f"{near}~{i}")
     NAMES[:] = names  # in place: J_ and the importers see it
 
 
@@ -40,7 +46,7 @@ class Scene:
         self.J, self.eyes = f["J"].astype(float), f["eyes"].astype(float)
         self.A = d["A"]
         assert self.A.shape[1] == len(self.J), "figure.npz and seq.npz are not a pair: copy both again"
-        use_joints(len(self.J))
+        use_joints(self.J)
         self.steps = {k["step"]: (k["start"], min(k["end"], len(self.A) - 1)) for k in self.info["keys"] if k["step"]}
         # weights per part, then the part of each point and each triangle
         P = np.zeros((len(self.V), 14))
