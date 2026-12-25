@@ -9,6 +9,7 @@ Runs on the machine with Blender; python needs numpy, scipy, Pillow. Home: $STYL
 with in/figure.npz, in/seq.npz, in/seq.json; pictures go to out/.
 """
 import argparse
+import hashlib
 import json
 import multiprocessing as mp
 import os
@@ -169,6 +170,13 @@ def main():
         look = looks[0]
         d = out / f"film-{look}"
         d.mkdir(exist_ok=True)
+        # frames are kept for resuming only as long as the pose files are the same
+        stamp = hashlib.sha256(b"".join((HOME / "in" / n).read_bytes() for n in ("figure.npz", "seq.npz", "seq.json"))
+                               + str(a.every).encode()).hexdigest()
+        if not (d / "inputs.sha").exists() or (d / "inputs.sha").read_text() != stamp:
+            for old in d.glob("*.png"):
+                old.unlink()
+            (d / "inputs.sha").write_text(stamp)
         sc = _SC.setdefault(look, make_scene(look))
         todo = [(i, t) for i, t in enumerate(range(0, len(sc.A), a.every)) if not (d / f"{i:05d}.png").exists()]
         for s in range(0, len(todo), 80):
