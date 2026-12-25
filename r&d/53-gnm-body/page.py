@@ -93,7 +93,7 @@ def main():
     for n, v in CLOSE.items():
         for k, c in enumerate(v):
             a, b = (pic(WORK / f"close_{poses[n]['key']}_{k}_{w}.png", f"close-{poses[n]['key']}-{k}-{w}", 600) for w in ("raw", "new"))
-            close += (f"<div class='pose'><div class='pair'>{fig(a, 'As Google releases it', alt=c[0] + ', raw model')}{fig(b, 'With our corrections', alt=c[0] + ', corrected')}</div>"
+            close += (f"<div class='pose'><div class='pair'>{fig(a, "Google's body in our pose", alt=c[0] + ', raw model')}{fig(b, 'With our corrections', alt=c[0] + ', corrected')}</div>"
                       f"<p><b>{c[0]}.</b> {verdict['close'][n]}</p></div>")  # fmt: skip
     worst = max(vol, key=lambda n: abs(vol[n][0]))
 

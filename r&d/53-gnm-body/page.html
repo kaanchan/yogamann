@@ -35,7 +35,7 @@ summary{cursor:pointer;color:var(--clay)}
 </head>
 <body><main>
 <h1>Google's body model on yoga poses</h1>
-<p class="lead">It holds all [[nposes]] yoga poses we set, the lotus and the headstand too. It cannot read a pose from a photo by itself, so we built that step: four of five photos match from the camera's side, but only one is also right when you walk around it.</p>
+<p class="lead">It holds all [[nposes]] yoga poses we set, the lotus and the headstand too. It cannot read a pose from a photo by itself, so we built that step: four of five photos match from the camera's side, but only two of them are also right when you walk around the body.</p>
 <p class="lead"><a href="3d/index.html"><b>Turn all [[nposes]] poses in 3D</b></a>, with close-ups of face, hands and feet.</p>
 <div class="hero">@@HERO@@</div>
 
@@ -44,7 +44,7 @@ summary{cursor:pointer;color:var(--clay)}
 
 <h2>From picture to body</h2>
 <p>For each picture: the repo's own detector finds points on the body, and our fit moves the Google model until it matches them. Google released a whole-body model (a preview, 21 December 2026), and that is the one used here. Only Google's part that reads a photo is for the head alone so far, so reading the pose is our own work.</p>
-<p class="m">Measured against the detector's points, not against the real person. A small error does not mean the pose is right: the squat below fits best of all but one, and yet leans wrongly in depth. Blue is the left side of the body, orange the right.</p>
+<p class="m">Measured against the detector's points, not against the real person. A small error does not mean the pose is right: Astavakrasana below fits well, and yet its knees and spine are wrong. Blue is the left side of the body, orange the right.</p>
 <h3>Five photos: [[photo_px]] px, [[photo_share]]% of body height on average</h3>
 @@PHOTOS@@
 <h3>Two wooden dolls, a drawing and two of this repo's own renders: [[other_px]] px, [[other_share]]%</h3>
