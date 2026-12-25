@@ -17,11 +17,11 @@ import numpy as np
 import torch
 
 import rules
-from solve import SWAP, Solver, fit_camera, joint_match, names_to_vec, physical, picture_maps, picture_points
+from solve import SWAP, Solver, fit_camera, joint_match, names_to_vec, physical, picture_maps, picture_points, swap_cost
 from body import NAMES, T
 
 ROOT = Path(__file__).resolve().parent.parent
-WORK, PANELS = ROOT / "work", ROOT / "panels"
+WORK, PANELS = ROOT / __import__("os").environ.get("OUT", "work"), ROOT / "panels"
 TPL = [b for b in rules.BASE if b not in ("sit_lean",)]
 
 
@@ -123,12 +123,14 @@ def fit_panel(sol, panel, key, cands, keep=5):
     img = picture_maps(gray, kp, w, size, c)
     A, R = torch.stack([k["av"] for k in cands]), torch.stack([k["rv"] for k in cands])
     ranked = fit_camera(sol, A, R, kp, w)
-    texts = [r for r in ranked if cands[r[1]]["from"] != "template"]
-    text = None
-    if texts:
-        _, k, sw, cam = texts[0]
-        text = pack(sol, A[k], R[k], cam, sw, kp, w, cands[k]["c"], gray, size, c)
-        text[0]["key"] = cands[k]["from"]
+    text, model = None, None
+    for start in ("step", "model"):  # what the instruction alone gives, read by the rules and read by a model
+        texts = [r for r in ranked if cands[r[1]]["from"].startswith(start)]
+        if texts:
+            _, k, sw, cam = texts[0]
+            t = pack(sol, A[k], R[k], cam, sw, kp, w, cands[k]["c"], gray, size, c)
+            t[0]["key"] = cands[k]["from"]
+            text, model = (t, model) if start == "step" else (text, t)
     # starts for the second solve: the best few, not the same pose from the same side twice
     starts = []
     for r in ranked:
@@ -147,7 +149,7 @@ def fit_panel(sol, panel, key, cands, keep=5):
         k2, w2 = (kp[SWAP], w[SWAP]) if sw else (kp, w)
         tg = (torch.tensor(k2, dtype=T), torch.tensor(w2, dtype=T))
         a, root, cam = sol.run(a0[ii], [con[i] for i in ii], steps=280, kp=tg, cam=torch.stack([starts[i][3] for i in ii]),
-                               root0=torch.stack([R[starts[i][1]] for i in ii]), free=1.35, img=img)  # fmt: skip
+                               root0=torch.stack([R[starts[i][1]] for i in ii]), free=1.35, img=img, even=0.03)  # fmt: skip
         with torch.no_grad():
             q = sol.project(sol.b.coco(*sol.b.fk(a, root)), cam).numpy()
         for n, i in enumerate(ii):
@@ -155,12 +157,15 @@ def fit_panel(sol, panel, key, cands, keep=5):
             hit, err = joint_match(q[n], k2, w2)
             chk = sol.check(a[n : n + 1], root[n : n + 1], cand["c"])[0]
             away = float(((a[n] - a0[i]) / 40).square().mean().sqrt())
-            cost = err * 8 + (1 - hit) + 0.25 * len(physical(chk)) + 0.35 * away + (0.15 if cand["from"] == "template" else 0)
+            cost = err * 8 + (1 - hit) + 0.25 * len(physical(chk)) + 0.35 * away + sw * swap_cost(kp, w) + (0.25 if cand["from"] == "template" else 0)
             best.append((cost, a[n], root[n], cam[n], sw, cand))
     best.sort(key=lambda b: b[0])
     cost, a, root, cam, sw, cand = best[0]
     pic = pack(sol, a, root, cam, sw, kp, w, cand["c"], gray, size, c)
     pic[0].update(key=cand["from"], template=cand.get("name"), cost=round(cost, 3))
+    if model:
+        pic[0]["model_text"] = dict(joints=model[0]["joints"], bad=model[0]["bad"], key=model[0]["key"])
+        text = text or model
     return text, pic
 
 
@@ -168,7 +173,7 @@ def solve_states(sol, states, steps=220):
     if not states:
         return
     a0 = torch.stack([names_to_vec(s["a"]) for s in states])
-    a, root, _ = sol.run(a0, [[(c, 1.0) for c in s["c"]] for s in states], steps=steps)
+    a, root, _ = sol.run(a0, [[(c, 1.0) for c in s["c"]] for s in states], steps=steps, upright=True)
     for i, s in enumerate(states):
         s.update(a0=a0[i], av=a[i], rv=root[i])
 
@@ -204,6 +209,15 @@ if __name__ == "__main__":
     L = {p["order"]: p for p in json.load(open(ROOT / "code/practices.json", encoding="utf-8"))}
     P = json.load(open(PANELS / "panels.json"))
     sol = Solver()
+    extra = {}
+    if "--read" in sys.argv:  # key poses read by a model, see reader.py
+        import reader
+
+        who = json.loads(Path(sys.argv[sys.argv.index("--read") + 1]).read_text())
+        for o, items in who.items():
+            st, _ = reader.states(items)
+            extra[int(o)] = [dict(k, breath=rules.breath(L[int(o)]["how"][k["i"]] if k["i"] < len(L[int(o)]["how"]) else "", L[int(o)]["breath"]), **{"from": f"model {n}"}) for n, k in enumerate(st)]
+        L = {o: p for o, p in L.items() if o in extra}
     tpl = [dict(template(n), name=n, **{"from": "template"}) for n in TPL]
     solve_states(sol, tpl)
     todo = [int(x) for x in sys.argv[1:] if x.isdigit()]
@@ -213,7 +227,7 @@ if __name__ == "__main__":
         todo = [o for o in todo if not (WORK / f"{o:03d}.json").exists()]
     for o in todo:
         try:
-            out, pics = practice(sol, L[o], {k: v for k, v in P.items() if v["order"] == o}, tpl)
+            out, pics = practice(sol, L[o], {k: v for k, v in P.items() if v["order"] == o}, tpl, extra=extra.get(o))
             save(out, pics)
             print(o, L[o]["id"], out["seconds"], "s", {k: (v["text"] and (v["text"]["joints"], v["text"]["outline"]), v["pic"]["joints"], v["pic"]["outline"], v["pic"]["bad"], v["pic"]["key"], v["pic"]["template"]) for k, v in out["panels"].items()}, flush=True)
         except Exception as e:  # one bad practice must not stop the night; the log says which and why

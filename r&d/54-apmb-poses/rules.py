@@ -13,7 +13,7 @@ import re
 SIT_FLOOR = [["seat", "floor"]]
 FEET = [[f"{s}_{p}", "floor"] for s in "LR" for p in ("heel", "ball")]
 PALMS = [["L_palm", "floor"], ["R_palm", "floor"]]
-HANDS_KNEES = [["L_palm", "L_knee", 0.05], ["R_palm", "R_knee", 0.05]]
+HANDS_KNEES = [["L_palm", "L_thigh_low", 0.05], ["R_palm", "R_thigh_low", 0.05]]
 ALL = dict(arm_abd=8)  # arms by the sides
 CROSS = dict(hip_flex=82, hip_abd=38, hip_rot=68, knee_flex=132, ankle_point=25, ankle_inv=20)
 KNEES_DOWN = [["L_knee_out", "floor"], ["R_knee_out", "floor"]]
@@ -26,25 +26,25 @@ BASE = {
                      c=SIT_FLOOR + [["L_heel", "floor"], ["R_heel", "floor"]] + PALMS, fam="sit"),
     "supine": dict(a=dict(root_pitch=-90, arm_abd=14, ankle_point=15), c=[["sacrum", "floor"], ["back", "floor"], ["head_back", "floor"], ["L_heel", "floor"], ["R_heel", "floor"]], fam="supine"),
     "prone": dict(a=dict(root_pitch=90, ankle_point=60, arm_abd=10), c=[["belly", "floor"], ["chest", "floor"], ["L_knee", "floor"], ["R_knee", "floor"], ["L_instep", "floor"], ["R_instep", "floor"], ["forehead", "floor"]], fam="prone"),
-    "vajra": dict(a=dict(root_pitch=4, hip_flex=80, knee_flex=155, ankle_point=62, **ON_KNEES),
-                  c=[["L_knee", "floor"], ["R_knee", "floor"], ["L_instep", "floor"], ["R_instep", "floor"], ["seat", "L_heel", 0.09], ["seat", "R_heel", 0.09]] + HANDS_KNEES, fam="vajra"),
+    "vajra": dict(a=dict(hip_flex=86, knee_flex=158, ankle_point=62, arm_flex=22, arm_abd=8, elbow_flex=35),
+                  c=[["L_knee", "floor"], ["R_knee", "floor"], ["L_instep", "floor"], ["R_instep", "floor"], ["seat", "L_heel", 0.09], ["seat", "R_heel", 0.09], ["L_palm", "L_thigh_top", 0.05], ["R_palm", "R_thigh_top", 0.05]], fam="vajra"),
     "kneel": dict(a=dict(knee_flex=90, ankle_point=60, arm_abd=8), c=[["L_knee", "floor"], ["R_knee", "floor"], ["L_instep", "floor"], ["R_instep", "floor"]], fam="kneel"),
     "fours": dict(a=dict(root_pitch=90, hip_flex=90, knee_flex=90, ankle_point=60, arm_flex=90, wrist_flex=-85, wrist_pron=80, neck_flex=-15),
                   c=[["L_knee", "floor"], ["R_knee", "floor"], ["L_instep", "floor"], ["R_instep", "floor"]] + PALMS + [["L_palm", "xz:L_shoulder", 0.08], ["R_palm", "xz:R_shoulder", 0.08]], fam="fours"),
     "squat": dict(a=dict(root_pitch=22, hip_flex=128, hip_abd=22, hip_rot=22, knee_flex=140, ankle_point=-28, arm_flex=55, elbow_flex=20), c=FEET, fam="squat"),
     "cross": dict(a=dict(CROSS, **ON_KNEES), c=SIT_FLOOR + KNEES_DOWN + [["L_ankle", "R_calf", 0.09], ["R_ankle", "L_calf", 0.09]] + HANDS_KNEES, fam="cross"),
     "lotus": dict(a=dict(CROSS, hip_rot=78, knee_flex=148, ankle_inv=35, ankle_point=35, **ON_KNEES),
-                  c=SIT_FLOOR + KNEES_DOWN + [["R_ankle", "L_thigh_top", 0.05], ["L_ankle", "R_thigh_top", 0.09]] + HANDS_KNEES, fam="cross"),
+                  c=SIT_FLOOR + KNEES_DOWN + [["R_ankle_top", "L_thigh_high", 0.05], ["L_ankle_top", "R_thigh_high", 0.08], ["R_heel", "belly", 0.12], ["L_heel", "belly", 0.15]] + HANDS_KNEES, fam="cross"),
     "side": dict(a=dict(root_roll=90, R_arm_abd=170, L_arm_abd=5), c=[["R_hip_side", "floor"], ["R_shoulder", "floor"], ["R_ankle", "floor"]], fam="side"),
     "headstand": dict(a=dict(root_pitch=180, arm_flex=140, elbow_flex=110, arm_rot=10, clav_up=15, ankle_point=40, neck_flex=5),
                       c=[["crown", "floor"], ["L_elbow", "floor"], ["R_elbow", "floor"], ["L_wrist", "floor"], ["R_wrist", "floor"], ["L_palm", "R_palm", 0.08], ["L_palm", "head_back", 0.1]], fam="inverted"),
     "shoulderstand": dict(a=dict(root_pitch=-180, spine_flex=35, neck_flex=55, ankle_point=35, arm_flex=-40, elbow_flex=100, wrist_pron=-40),
                           c=[["head_back", "floor"], ["L_shoulder", "floor"], ["R_shoulder", "floor"], ["L_elbow", "floor"], ["R_elbow", "floor"], ["L_palm", "waist_back", 0.12], ["R_palm", "waist_back", 0.12]], fam="inverted"),
-    "plough": dict(a=dict(root_pitch=-160, hip_flex=95, spine_flex=45, neck_flex=55, ankle_point=-5, arm_flex=-40),
-                   c=[["head_back", "floor"], ["L_shoulder", "floor"], ["R_shoulder", "floor"], ["L_toes", "floor"], ["R_toes", "floor"]], fam="inverted"),
+    "plough": dict(a=dict(root_pitch=-160, hip_flex=95, spine_flex=45, neck_flex=55, ankle_point=-5, arm_flex=-70, wrist_pron=70),
+                   c=[["head_back", "floor"], ["L_shoulder", "floor"], ["R_shoulder", "floor"], ["L_toes", "floor"], ["R_toes", "floor"], ["L_palm", "floor"], ["R_palm", "floor"]], fam="inverted"),
     "lunge": dict(a=dict(root_pitch=10, R_hip_flex=110, R_knee_flex=100, R_ankle_point=-15, L_hip_flex=-25, L_knee_flex=35, L_ankle_point=0, L_toe_flex=-50, arm_abd=8),
                   c=[["R_heel", "floor"], ["R_ball", "floor"], ["L_knee", "floor"], ["L_toes", "floor"]], fam="lunge"),
-    "plank": dict(a=dict(root_pitch=68, arm_flex=75, wrist_flex=-75, wrist_pron=80, ankle_point=-20, toe_flex=-50, neck_flex=-25), c=PALMS + [["L_toes", "floor"], ["R_toes", "floor"]], fam="plank"),
+    "plank": dict(a=dict(root_pitch=68, arm_flex=75, wrist_flex=-75, wrist_pron=80, ankle_point=-20, toe_flex=-50, neck_flex=-25), c=PALMS + [["L_toes", "floor"], ["R_toes", "floor"], ["L_palm", "xz:L_shoulder", 0.08], ["R_palm", "xz:R_shoulder", 0.08]], fam="plank"),
 }  # fmt: skip
 
 NAMED = {  # postures the book names inside other instructions
@@ -139,7 +139,7 @@ def forward(s, m, t):
         s.set(hip_flex=140)
         s.drop("seat") if s.fam == "vajra" else None
     elif s.fam == "kneel":
-        s.set(root_pitch=70, hip_flex=80)
+        s.set(root_pitch=70, hip_flex=80) if "floor" not in t else None
     elif s.fam == "lunge":
         s.set(root_pitch=40)
 
@@ -293,6 +293,12 @@ def arms_side(s, m, t):
     s.set(ss, arm_abd=88, arm_flex=0, elbow_flex=0)
 
 
+@rule(r"arms[^.]{0,50}(in line with|level with|towards) the (toes|feet)")
+def arms_to_feet(s, m, t):
+    s.hands()
+    s.set(arm_flex=62, arm_abd=4, elbow_flex=0)
+
+
 @rule(r"arms?[^.]{0,50}(in front of|forward)[^.]{0,30}(body|chest|level|nose|horizontal)?|arms straight and horizontal")
 def arms_front(s, m, t):
     if re.search("fold|cross|bend|palms together", t, re.I):
@@ -342,15 +348,15 @@ def on_knees_hands(s, m, t):
     if one:
         h = "R" if one[1].lower() == "right" else "L"
         kk = ("L" if "left" in k.lower() else "R") if k else h
-        s.hands([f"{h}_palm", f"{kk}_knee", 0.05], sides=h)
+        s.hands([f"{h}_palm", f"{kk}_thigh_low", 0.05], sides=h)
         s.set(h, arm_flex=45, elbow_flex=25)
     elif k:
         kk = "L" if "left" in k.lower() else "R"
-        s.hands(["L_palm", f"{kk}_knee", 0.07], ["R_palm", f"{kk}_knee", 0.07])
+        s.hands(["L_palm", f"{kk}_thigh_low", 0.07], ["R_palm", f"{kk}_thigh_low", 0.07])
         s.set(arm_flex=50, elbow_flex=25)
     else:
         s.hands(*HANDS_KNEES)
-        s.set(**ON_KNEES)
+        s.set(**ON_KNEES)  # the palm rests just above the knee
 
 
 @rule(r"(hands|palms)[^.]{0,20} on the thighs")
@@ -364,6 +370,9 @@ def on_floor(s, m, t):
     r = (m.groupdict().get("r") or "").lower() + " " + t.lower()
     one = re.search(r"(right|left) (hand|palm)", m[0], re.I) or (re.search(r"the (right|left) (hand|palm)", t[max(0, m.start() - 12):m.end()], re.I))
     ss = ("R" if one[1].lower() == "right" else "L") if one else "LR"
+    if s.fam == "kneel" and not one and re.search("shoulder|lean forward|in front", r):
+        s.load(BASE["fours"])
+        return
     cs = [[f"{x}_palm", "floor"] for x in ss]
     s.hands(sides=ss)
     s.set(ss, wrist_flex=-80, wrist_pron=60, elbow_flex=5)
@@ -415,7 +424,7 @@ def grasp(s, m, t):
     w = m["w"].lower()
     place = "toes" if "toe" in w else "sole" if "sole" in w else "heel" if "heel" in w else "instep" if w in ("foot", "feet", "insteps") else "shin" if "shin" in w else "calf" if "cal" in w else "ankle"
     hand = re.search(r"(right|left) (hand|arm)", t, re.I)
-    foot = re.search(r"(right|left) (big toe|toe|foot|heel|ankle|leg|shin)", x)
+    foot = re.search(r"(right|left) (big toe|toe|foot|heel|ankle|leg|shin|knee)", x)
     both = re.search("both hands|hands|fingers", t, re.I)
     if hand and not re.search(r"(right|left) hand[^.]*(right|left) hand", t, re.I):
         h = "R" if hand[1].lower() == "right" else "L"
@@ -469,11 +478,11 @@ def cup_back(s, m, t):
 @rule(r"half lotus|(place|bring|put)\w*[^.]{0,20}(?P<s>right|left|the)( the)? foot[^.]{0,45} on( top of)? (the )?(opposite |right |left |other )?thigh|foot (as high as possible )?on the (?P<q>right|left) thigh")
 def half_lotus(s, m, t):
     q = re.search(r"on( top of)? the (right|left) thigh", t, re.I)
-    k = other("R" if q[2].lower() == "right" else "L") if q else ("L" if re.search("other", t) and any(c[0] == "R_ankle" for c in s.c) else "R")
+    k = other("R" if q[2].lower() == "right" else "L") if q else ("L" if re.search("other", t) and any(c[0] == "R_ankle_top" for c in s.c) else "R")
     o = other(k)
     s.feet(sides=k)
     s.set(k, **dict(CROSS, hip_rot=78, knee_flex=145, ankle_point=35, ankle_inv=30))
-    s.c.append([f"{k}_ankle", f"{o}_thigh_top", 0.05])
+    s.c += [[f"{k}_ankle_top", f"{o}_thigh_high", 0.05], [f"{k}_heel", "belly", 0.14]]
     if s.fam in ("sit", "cross"):
         s.c.append([f"{k}_knee_out", "floor"])
     elif s.fam == "stand":
@@ -659,7 +668,7 @@ def read(p: dict, library: dict | None = None) -> dict:
                         if lotus:
                             s.feet()
                             s.set(hip_flex=20, hip_abd=45, hip_rot=70, knee_flex=140)
-                            s.c += [["R_ankle", "L_thigh_top", 0.05], ["L_ankle", "R_thigh_top", 0.09]]
+                            s.c += [["R_ankle_top", "L_thigh_high", 0.05], ["L_ankle_top", "R_thigh_high", 0.08], ["R_heel", "belly", 0.12], ["L_heel", "belly", 0.15]]
                         else:
                             s.load(BASE[b])
                     found = True

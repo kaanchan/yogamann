@@ -28,7 +28,7 @@ WORD = {"in": "in", "out": "out", "hold": "hold", "normal": "normal"}
 def blender(jobs, kind, samples):
     spec = ROOT / f"jobs-{kind}.json"
     spec.write_text(json.dumps(dict(size=[SIZE[kind]] * 2, samples=samples, body=str(ROOT / "body.npz"), jobs=jobs)))
-    p = subprocess.run(["flock", LOCK, "timeout", "900", str(BLENDER), "-b", "--factory-startup", "-P", str(ROOT / "code/render.py"), "--", str(spec)],
+    p = subprocess.run(["nice", "-n", "10", "flock", LOCK, "timeout", "900", str(BLENDER), "-b", "--factory-startup", "-P", str(ROOT / "code/render.py"), "--", str(spec)],
                        capture_output=True, text=True)  # fmt: skip
     for line in (p.stdout + p.stderr).splitlines():
         if line.startswith(("TIME", "DEVICE")) or "Error" in line and "HIP" not in line:

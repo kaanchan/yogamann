@@ -63,7 +63,7 @@ class Solver:
         return torch.stack([x1 * f + tx[:, None], -y2 * f + ty[:, None]], -1)
 
     # ---- the solver ----------------------------------------------------------
-    def run(self, a0, contacts, steps=260, free=1.0, kp=None, cam=None, w2d=1.0, fix=None, smooth=0.0, root0=None, frames=None, lr=1.6, img=None, slide=False):
+    def run(self, a0, contacts, steps=260, free=1.0, kp=None, cam=None, w2d=1.0, fix=None, smooth=0.0, root0=None, frames=None, lr=1.6, img=None, slide=False, even=0.0, upright=False):
         """a0 (B, D) wanted angles; contacts: one list, or per row a list of (contact, weight).
 
         kp = (points (25, 2) normalised, weights (25,)) for one picture; cam (B, 6) start cameras.
@@ -83,7 +83,12 @@ class Solver:
             groups.append({"params": [cam], "lr": 0.015})
         opt = torch.optim.Adam(groups, betas=(0.85, 0.99))
         uniq, W = self._weights(contacts, B)
-        scale = 1.0 / (22.0 * free)
+        pairs = [(INDEX[n], INDEX["R" + n[1:]]) for n in NAMES if n.startswith("L_")]
+        il, ir = torch.tensor([p[0] for p in pairs]), torch.tensor([p[1] for p in pairs])
+        alike = ((a0[:, il] - a0[:, ir]).abs() < 5).to(T)  # joints that the text wants the same on both sides
+        scale = SOFT / (22.0 * free)
+        if upright:  # without a picture the wanted direction of the pelvis is the best knowledge there is
+            scale = torch.where(torch.tensor([n in ("root_pitch", "root_roll") for n in NAMES]), 1.5 / 22.0, scale)
         pull = None
         for k in range(steps):
             if k == int(steps * 0.7):
@@ -92,7 +97,9 @@ class Solver:
             opt.zero_grad()
             G, P = self.b.fk(a, root)
             S = self.b.skin(G, P)
-            loss = (((a - a0) * scale * SOFT).square().sum(1) * 0.02).sum()
+            loss = (((a - a0) * scale).square().sum(1) * 0.02).sum()
+            if even:  # a drawing has no depth: prefer the pose that is the same left and right
+                loss = loss + (((a[:, il] - a[:, ir]) / 15).square() * alike).sum() * even
             if uniq:
                 E = torch.stack([self.contact(G, P, c) for c in uniq], 1)
                 loss = loss + ((E.square() * 260 + E * 1.2) * W).sum()
@@ -278,6 +285,13 @@ def start_cameras(n=12, pitch=0.3):
     return torch.tensor([[2 * math.pi * i / n, pitch, math.log(0.62), 0, 0, 1.7] for i in range(n)], dtype=T)
 
 
+def swap_cost(kp, w):
+    """How much the picture speaks against exchanging left and right: wide shoulders and hips are seen from the
+    front or the back, and there the detector tells the sides apart; from the side it cannot."""
+    d = [np.linalg.norm(kp[i] - kp[i + 1]) for i in (5, 11) if w[i] > 0 and w[i + 1] > 0]
+    return 5.0 * max(0.0, float(np.mean(d)) - 0.05) if d else 0.0
+
+
 def fit_camera(sol: Solver, a, root, kp, w, steps=120):
     """Camera only, pose fixed. a (K, D): K poses x 12 yaws x 2 (left and right names swapped).
     -> list of (cost, k, swapped, cam) sorted by cost."""
@@ -298,8 +312,8 @@ def fit_camera(sol: Solver, a, root, kp, w, steps=120):
         pen = torch.relu(cams[:, 1] - 0.75).square() * 20 + torch.relu(-0.02 - cams[:, 1]).square() * 20 + (cams[:, 5] - 1.7).square() * 0.3
         (c + pen).sum().backward()
         opt.step()
-    c = (c + pen).detach() / float(np.sum(w))
+    c = (c + pen).detach() / float(np.sum(w)) + sw * swap_cost(kp, w) * 0.4
     return sorted(((float(c[i]), i // 24, bool(sw[i]), cams[i].detach()) for i in range(len(c))), key=lambda r: r[0])
 
 
-__all__ = ["Solver", "INDEX", "names_to_vec", "fit_camera", "joint_match", "physical", "picture_points", "picture_maps", "SWAP"]
+__all__ = ["Solver", "INDEX", "names_to_vec", "fit_camera", "joint_match", "physical", "picture_points", "picture_maps", "swap_cost", "SWAP"]

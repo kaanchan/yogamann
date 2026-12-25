@@ -22,7 +22,7 @@ _LIMB = {
     "hip": ("leg", None, 0, (0, 0, 0)), "hip_side": ("leg", None, 0, (-0.09, 0.03, 0)),
     "thigh_top": ("leg", "knee", 0.45, (0, 0, 0.075)), "thigh_high": ("leg", "knee", 0.25, (0, 0, 0.085)),
     "thigh_in": ("leg", "knee", 0.35, (0.07, 0, 0)), "thigh_back": ("leg", "knee", 0.65, (0, 0, -0.07)),
-    "thigh_out": ("leg", "knee", 0.5, (-0.08, 0, 0)),
+    "thigh_low": ("leg", "knee", 0.86, (0, 0, 0.06)), "thigh_out": ("leg", "knee", 0.5, (-0.08, 0, 0)),
     "knee": ("knee", None, 0, (0, 0, 0.055)), "knee_in": ("knee", None, 0, (0.055, 0, 0)), "knee_out": ("knee", None, 0, (-0.055, 0, 0)),
     "shin": ("knee", "foot", 0.3, (0, 0, 0.05)), "shin_mid": ("knee", "foot", 0.5, (0, 0, 0.045)),
     "calf": ("knee", "foot", 0.35, (0, 0, -0.06)), "calf_out": ("knee", "foot", 0.4, (-0.055, 0, 0)),

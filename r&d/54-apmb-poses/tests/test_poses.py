@@ -88,3 +88,14 @@ def test_camera_side_is_not_mirrored():
     X = torch.tensor([[[0.0, 0, 1.0], [0, 0, -1.0]]])  # front and back point
     q = SOL.project(X, torch.tensor([[-np.pi / 2, 0, 0, 0, 0, 1.7]], dtype=torch.float32))[0]
     assert q[0, 0] > q[1, 0]  # seen from the body's right side (yaw -90) the front is on the right
+
+
+@needs_body
+def test_wide_shoulders_forbid_swapping_sides():
+    # bug of 25 Dec 2026: a figure drawn from the front was fitted from the back (practices 8 and 30)
+    from solve import swap_cost
+
+    kp, w = np.zeros((25, 2)), np.ones(25)
+    assert swap_cost(kp, w) == 0  # side view
+    kp[5], kp[6], kp[11], kp[12] = (0.15, 0), (-0.15, 0), (0.1, 0.4), (-0.1, 0.4)
+    assert swap_cost(kp, w) > 0.6  # front view
