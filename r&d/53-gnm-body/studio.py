@@ -51,7 +51,7 @@ def backdrop(png):
 
 
 def render_msi(jobs, name="jobs", size=(640, 640), samples=48, engine="CYCLES", device="GPU",
-               blender=MSI_BLENDER) -> dict:
+               blender=MSI_BLENDER, fetch=True) -> dict:
     """The same as render(), on the Ubuntu laptop. Files go to /srv/apps/gnm/work and back."""
     remote, moved, back = f"{MSI}/work", [], {}
     for j in jobs:
@@ -80,6 +80,8 @@ def render_msi(jobs, name="jobs", size=(640, 640), samples=48, engine="CYCLES", 
             print("MSI", line)
     if len(times) != len(jobs):
         raise RuntimeError(f"MSI made {len(times)} of {len(jobs)}\n{p.stdout[-500:]}\n{p.stderr[-1500:]}")
+    if not fetch:
+        return times
     for folder in {str(Path(o).parent) for o in back.values()}:
         names = [r + ("*.png" if Path(o).suffix == "" else "") for r, o in back.items() if str(Path(o).parent) == folder]
         Path(folder).mkdir(parents=True, exist_ok=True)

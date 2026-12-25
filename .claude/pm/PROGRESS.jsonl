@@ -1,3 +1,4 @@
 {"ts": "2026-12-25T17:20:32Z", "issue": 53, "unit": "env, angle layer checked against GNM, 15 poses settled and rendered on the MSI, 2D points for 11 pictures"}
 {"ts": "2026-12-25T17:23:33Z", "issue": 53, "unit": "fit.py written; running photo fits (work/fits.json) and selftest (work/selftest.json)"}
 {"ts": "2026-12-25T18:09:14Z", "issue": 53, "unit": "self-test done: mean 3D error 5.2 percent of height over 30 views; final fits (4 turns) running on MSI, fits.done when ready"}
+{"ts": "2026-12-25T18:34:33Z", "issue": 53, "unit": "final gallery and .glb done; turntables, glide and final self-test running on MSI; laptop timing waits in gpu-queue; next: page.py"}
