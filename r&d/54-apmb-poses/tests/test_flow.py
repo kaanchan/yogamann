@@ -30,9 +30,11 @@ def test_planted_hands_keep_one_place(sol):
     ks, at, x, r = rows(sol)
     first = next(a[0] for k, a in zip(ks, at) if k[1] == 3)
     last = next(a[1] for k, a in zip(ks, at) if k[1] == 10)
-    for n in ("L_hand_heel", "L_index_tip", "R_pinky_tip"):
+    for n in ("L_knuckles", "L_index_tip", "R_pinky_tip"):
         v = [p[n] for p, t in zip(r, x) if first <= t <= last]
         assert len({tuple(q[0]) for q in v}) == 1 and all(q[1] == 1.0 for q in v)
+    heel = [p["L_hand_heel"] for p, t in zip(r, x) if first <= t <= last and "L_hand_heel" in p]
+    assert len({tuple(q[0]) for q in heel}) == 1  # the palm may rise from its place in steps 4 and 9, never move away
 
 
 def test_sides_as_in_the_text():
@@ -78,3 +80,34 @@ def test_texts_of_steps_8_to_12_come_out_of_position_7(tmp_path):
     f.write_text(json.dumps(P), encoding="utf8")
     t = texts(f)
     assert t[9] == ["Name9", "word 9", ["Do 9."]] and t[12][2] == ["Do 12."]
+
+
+def test_chin_is_the_chin(sol):
+    """In step 6 nose and forehead lay on the floor, because the place called chin was the lower lip."""
+    k, o = sol.b.sites["chin"]
+    assert float((o + sol.b.J0k[k])[1]) < 1.505
+
+
+def test_helper_joint_turns_half_the_way(sol):
+    """The shoulder fell in when the arm was lifted over the head."""
+    from anim import transforms
+    from body import names_to_vec
+    from flow import HALF, helpers
+
+    a = names_to_vec(dict(arm_flex=150))[None]
+    A = helpers(sol, transforms(sol, a, torch.zeros(1, 3)))[0]
+    b = sol.b
+    n = [c for c, _ in HALF].index("left_arm")
+    R = [A[i][:, :3] for i in (b.pos[b.rig.idx["left_shoulder"]], len(b.keep) + n, b.pos[b.rig.idx["left_arm"]])]
+    angle = lambda p, q: np.degrees(np.arccos(np.clip((np.trace(p.T @ q) - 1) / 2, -1, 1)))  # noqa: E731
+    assert abs(angle(R[0], R[1]) - angle(R[1], R[2])) < 0.5 and angle(R[0], R[1]) > 40
+
+
+def test_no_joint_beyond_human_limits():
+    """Wanted poses that no body can do pulled the figure into kinks (first version, 26 December)."""
+    from angles import MAN
+
+    for name, _s, a, *_ in SEQ.keys():
+        for n, v in a.items():
+            lo, hi = MAN.get(n.split("_", 1)[1] if n[:2] in ("L_", "R_") else n, (-999, 999))
+            assert lo - 1 <= v <= hi + 1, (name, n, v)
