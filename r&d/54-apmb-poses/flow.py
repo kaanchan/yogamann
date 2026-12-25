@@ -72,6 +72,8 @@ def ready(sol):
                 limb = i if grp[j] == "trunk" else j
                 if grp[limb].endswith(("thigh", "upperarm")) and part[limb] >= 2:
                     m[i, j] = True
+                    if grp[limb].endswith("thigh"):  # the knee passes under the chest, not through it
+                        sol.rr[i, j] *= 1.3
     sol.mask = m
     return sol
 

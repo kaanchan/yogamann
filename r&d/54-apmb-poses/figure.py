@@ -58,6 +58,22 @@ def slim(V, W, b, i, J):
     return out
 
 
+def spread(W, F, firm, rounds=14):
+    """Lets the hold of the joints on the skin pass over more softly to the neighbour (no edges at seat, knee, shoulder
+    and waist). Head, hands and feet stay as they are."""
+    from scipy.sparse import coo_matrix, diags
+
+    a = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+    n = len(W)
+    A = coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(n, n)).tocsr()
+    A.data[:] = 1
+    A = diags(1 / np.maximum(1, np.asarray(A.sum(1)).ravel())) @ A
+    go = np.clip(1 - 2 * firm, 0, 1)[:, None] * 0.7
+    for _ in range(rounds):
+        W = W * (1 - go) + (A @ W) * go
+    return W / W.sum(1, keepdims=True)
+
+
 def build(sol):
     from fit import _FULL, mesh
 
@@ -134,7 +150,7 @@ def build(sol):
     new = np.full(len(V1), -1)
     new[used] = np.arange(len(used))
     V1, N, W, M, F = V1[used], N[used], W[used], M[used], new[F]
-    W = helper_weights(sol, W)
+    W = spread(helper_weights(sol, W), F, W[:, [k(n) for n in ("head", "left_hand", "right_hand", "left_hand_middle_1", "right_hand_middle_1", "left_foot", "right_foot", "left_toe_base", "right_toe_base")]].sum(1))
     I4 = np.argsort(-W, 1)[:, :4]
     W4 = np.take_along_axis(W, I4, 1)
     W4 /= W4.sum(1, keepdims=True)

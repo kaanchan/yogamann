@@ -109,6 +109,9 @@ def main(root: Path):
 <span><b>{c['stills']}</b> stills passed</span><span><b>{c['clips']}</b> movements passed</span><span><b>{c['not']}</b> not yet</span><span><b id="done">0</b> voted by you</span>
 <select id="f" aria-label="Show"><option value="">Show all</option><option value="still">Stills passed</option><option value="clip">Movements passed</option><option value="not">Not yet</option><option value="none">No body pose</option></select>
 <button class="ex" id="ex">Save my votes</button></div></header>"""
+    if (root / "surya-namaskara.html").exists():
+        head += '<p style="margin:14px 18px;font-size:18px"><a href="surya-namaskara.html"><b>Surya Namaskara as one movement</b></a>: 12 steps, to play, pause and turn'
+        head += (' · <a href="surya-namaskara.mp4">video file</a>' if (root / "surya-namaskara.mp4").exists() else "") + "</p>"
     out = f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>APMB poses</title><style>{CSS}</style>{head}<main>{"".join(card(r) for r in rows)}</main><script>{JS}</script></html>'
     tmp = root / "index.html.part"
     tmp.write_text(out, encoding="utf-8")

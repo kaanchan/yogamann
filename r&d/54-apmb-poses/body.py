@@ -121,7 +121,7 @@ class Body:
         """Tables for fk(): per joint up to three turns (axis, share of a named angle), joints by depth."""
         r, K = self.rig, len(self.keep)
         t = {"hips": [(1, "root_yaw", 1), (0, "root_pitch", 1), (2, "root_roll", 1)]}
-        for n, q in (("spine_1", 0.35), ("spine_2", 0.35), ("spine_3", 0.30)):
+        for n, q in zip(("spine_1", "spine_2", "spine_3"), (0.24, 0.34, 0.42) if self.fingers else (0.35, 0.35, 0.30)):  # the long movement bends higher up
             t[n] = [(1, "spine_twist", q), (0, "spine_flex", q), (2, "spine_side", -q)]
         for n in ("neck", "head"):
             t[n] = [(1, "neck_twist", 0.5), (0, "neck_flex", 0.5), (2, "neck_side", -0.5)]
