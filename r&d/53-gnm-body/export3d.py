@@ -18,6 +18,7 @@ from studio import MSI_BLENDER, PAGE, WORK, visible_quads
 
 HERE = Path(__file__).resolve().parent
 OUT = PAGE / "3d"
+COVERED = {("Padmasana", "left foot"), ("Padmasana", "right foot")}  # judged by eye: arm and hand lie over them
 EASY = {n: p["level"] for n, p in POSES.items()}
 
 
@@ -71,13 +72,13 @@ def close_ups(rig, V, tri, angles, joints):
     tree = (a, b - a, c - a)
     ring = [np.array([np.sin(y) * np.cos(p), np.sin(p), np.cos(y) * np.cos(p)]) for p in np.radians([5, 25, 50, 75]) for y in np.radians(range(0, 360, 24))]
 
-    def share(focus, d, r):
+    def share(focus, d, r, gap):
         """How much of the disc that the camera looks at is free: nine lines of sight."""
         x = np.cross([0, 1, 0], d)
         x /= np.linalg.norm(x)
         y = np.cross(d, x)
         spots = [focus] + [focus + r * 0.4 * (np.cos(t) * x + np.sin(t) * y) for t in np.arange(8) * np.pi / 4]
-        return sum(visible(tree, V, tri, s, d) for s in spots) / 9
+        return sum(visible(tree, V, tri, s, d, gap=gap) for s in spots) / 9
 
     out = {}
     for n, (focus, d, r) in wish.items():
@@ -88,7 +89,7 @@ def close_ups(rig, V, tri, angles, joints):
         near = [c for c in near if (c @ true > 0 if n == "face" else c @ d > -0.2)]  # never the back of the head
         free = []
         for c in near:  # from the wished side outward; the first good one is taken
-            free.append(share(focus, c, r))
+            free.append(share(focus, c, r, 0.06 if "foot" in n else 0.11))
             if free[-1] > 0.85:
                 break
         if not free:
@@ -148,7 +149,8 @@ def main():
         lo, hi = V.min(0), V.max(0)
         step = (hi - lo) / 65535
         P = np.round((V - lo) / step).astype(np.uint16)
-        info = {"lo": lo.round(6).tolist(), "step": step.tolist(), "views": close_ups(rig, V, tri, a, joints)}
+        views = {k: v for k, v in close_ups(rig, V, tri, a, joints).items() if (n, k) not in COVERED}
+        info = {"lo": lo.round(6).tolist(), "step": step.tolist(), "views": views}
         (OUT / f"{p['key']}.js").write_text(f'GNM.pose("{p["key"]}",{json.dumps(info)},"{b64(P)}","{b64((ao * 255).astype(np.uint8))}");')
         index.append({"key": p["key"], "name": n, "level": EASY[n], "yaw": p["yaw"]})
         print(n, {k: (v["yaw"], v["pitch"]) for k, v in info["views"].items()})

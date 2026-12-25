@@ -13,8 +13,33 @@ import numpy as np
 from studio import WORK, backdrop
 
 ROUTE = ["Tadasana", "Ananda Tandava (dancing Shiva, two arms)", "Natarajasana", "Tadasana"]
+LIFT = 26  # degrees of extra knee bend half way
+SWITCH = 43  # frame in which the left foot comes down and carries
 STEPS, HOLD = 22, 6  # frames per glide, and standing still in each pose
 YAW = {"Tadasana": 0, "Natarajasana": 55}  # turn the dancer so that the raised leg can be seen
+
+
+def walk(keys):
+    """All in-between angles. The foot in the air is drawn up early and its knee bends a little more on the way;
+    otherwise its toes would touch first and lift the standing foot."""
+    from rig import INDEX
+
+    path = []
+    for n, (a, b) in enumerate(zip(keys, keys[1:])):
+        path += [a] * HOLD
+        for k in range(1, STEPS):
+            t = 0.5 - 0.5 * np.cos(np.pi * k / STEPS)
+            c = a + (b - a) * t
+            for side in {0: "L", 1: "", 2: "R"}[n]:
+                i = INDEX[f"{side}_ankle_point"]
+                c[i] = a[i] + (b[i] - a[i]) * (t**2 if n == 0 else 1 - (1 - t) ** 3)
+                bump = float(np.sin(np.pi * k / STEPS))
+                c[INDEX[f"{side}_knee_flex"]] += LIFT * bump
+                c[INDEX[f"{side}_hip_flex"]] += LIFT / 2 * bump
+                if n == 2:
+                    c[i] -= 22 * bump**0.5  # toes up while the leg comes forward
+            path.append(c)
+    return path
 
 
 def meshes():
@@ -30,9 +55,7 @@ def meshes():
         a = to_vector(data[n]["angles"])
         a[INDEX["root_yaw"]] += YAW.get(n, 0)
         keys.append(a)
-    path = []
-    for a, b in zip(keys, keys[1:]):
-        path += [a] * HOLD + [a + (b - a) * (0.5 - 0.5 * np.cos(np.pi * k / STEPS)) for k in range(1, STEPS)]
+    path = walk(keys)
     from studio import save_mesh
 
     jobs = []
@@ -42,7 +65,7 @@ def meshes():
         V, J = rig.mesh(a, ground=False)
         V = finish(rig, soft, a)
         # stands on the right foot up to the middle of the second glide, then on the left; that foot stays put
-        foot = rig.idx["right_foot" if i < 1.5 * (HOLD + STEPS - 1) + HOLD / 2 else "left_foot"]
+        foot = rig.idx["right_foot" if i < SWITCH else "left_foot"]
         place = -J[rig.idx["hips"]] if before is None else place + before[foot] - J[foot]
         before = J
         V = V + [place[0], 0, place[2]]

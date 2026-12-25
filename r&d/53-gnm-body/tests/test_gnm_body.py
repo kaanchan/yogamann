@@ -216,3 +216,17 @@ def test_legs_on_the_floor_count_beside_the_pelvis():
     want = ["hands", "legs"]
     assert describe.support_right(want, ["feet", "hands", "knees", "pelvis"])
     assert not describe.support_right(want, ["feet", "knees", "pelvis"])
+
+
+def test_standing_foot_stays_down_in_the_glide(rig):
+    """Named failure: hanging toes of the other foot lifted the standing foot by 25 mm near the end."""
+    import glide
+
+    start, tandava = to_vector({}), to_vector({"L_hip_flex": 100, "L_knee_flex": 55, "L_ankle_point": 30, "R_knee_flex": 60, "R_hip_flex": 40})
+    dancer = to_vector({"root_pitch": 38, "L_hip_flex": 38, "R_hip_flex": -38, "R_knee_flex": 100, "R_ankle_point": 30})
+    path = glide.walk([start, tandava, dancer, start])
+    assert len(path) == 3 * (glide.HOLD + glide.STEPS - 1)
+    toe, ankle = ([rig.idx[f"{s}_{p}"] for s in ("left", "right")] for p in ("toe_base", "foot"))
+    for a in path[2 * (glide.HOLD + glide.STEPS - 1) :]:  # last way: stands on the left foot
+        y = rig.forward(a)[0][:, 1]
+        assert min(y[toe[1]], y[ankle[1]] - 0.064) > min(y[toe[0]], y[ankle[0]] - 0.064) - 0.012
