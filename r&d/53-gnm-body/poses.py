@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import torch
 
+from fit import overlap
 from rig import _SPINE, INDEX, LIMITS, NAMES, ROOT, Rig, to_dict, to_vector
 
 LH, RH = "left_hand_middle_1", "right_hand_middle_1"
@@ -39,7 +40,7 @@ POSES = {
         floor=FEET, near=[(LH, RH, (0.34, 0, 0))]),
     "Adho Mukha Svanasana": dict(
         level="medium", yaw=75,
-        a=dict(root_pitch=130, hip_flex=95, ankle_point=-22, arm_flex=172, wrist_flex=-45, wrist_pron=80, clav_up=20,
+        a=dict(root_pitch=130, hip_flex=95, ankle_point=-22, arm_flex=172, wrist_flex=-45, wrist_pron=80, thumb_out=45, clav_up=20,
                hip_abd=5),
         floor={**FEET, **HANDS}, near=[(LH, RH, (0.38, 0, 0))]),
     "Padmasana": dict(
@@ -57,7 +58,7 @@ POSES = {
     "Bhujangasana": dict(
         level="hard", yaw=70,
         a=dict(root_pitch=70, hip_flex=-20, spine_flex=-68, neck_flex=-25, ankle_point=62, elbow_flex=18, arm_flex=8, arm_abd=14,
-               wrist_flex=-80, wrist_pron=80),
+               wrist_flex=-80, wrist_pron=80, thumb_out=45),
         floor={"left_knee": 0.06, "right_knee": 0.06, "left_foot": 0.05, "right_foot": 0.05, "left_leg": 0.10, "right_leg": 0.10,
                **HANDS}, near=[(LH, RH, (0.46, 0, 0))]),
     "Dhanurasana": dict(
@@ -78,7 +79,7 @@ POSES = {
     "Bakasana": dict(
         level="hard", yaw=55,
         a=dict(root_pitch=95, hip_flex=130, hip_abd=32, hip_rot=20, knee_flex=145, spine_flex=38, neck_flex=-45, arm_flex=75,
-               elbow_flex=40, wrist_flex=-80, wrist_pron=80, ankle_point=40),
+               elbow_flex=40, wrist_flex=-80, wrist_pron=80, thumb_out=45, ankle_point=40),
         floor=HANDS,
         near=[("left_knee", "left_arm|left_elbow|0.75", (0.0, 0.07, -0.06)), ("right_knee", "right_arm|right_elbow|0.75", (0.0, 0.07, -0.06))]),
     "Natarajasana": dict(
@@ -124,7 +125,8 @@ def settle(rig: Rig, pose: dict, steps=350):
     opt = torch.optim.Adam([{"params": [a], "lr": 1.0}, {"params": [y], "lr": 0.01}])
     for k in range(steps):
         opt.zero_grad()
-        loss = (errors(a) ** 2).sum() * 400 + (stiff * ((a - a0) / 25) ** 2).sum() * 0.02
+        P, _, G = rig.forward(a)
+        loss = 0.02 * overlap(rig, P, G) + (errors(a) ** 2).sum() * 400 + (stiff * ((a - a0) / 25) ** 2).sum() * 0.02
         loss.backward()
         opt.step()
         with torch.no_grad():

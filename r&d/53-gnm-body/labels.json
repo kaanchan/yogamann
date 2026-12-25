@@ -1,0 +1,13 @@
+{
+ "_about": "Written by looking at the pictures, BEFORE the describer was run on them. 'name' may be unknown.",
+ "photo1": {"name": "Bhujangasana", "source": "photo", "facts": {"left_knee": "straight", "right_knee": "straight", "spine": "back", "support": ["hands", "legs"]}, "note": "cobra, arms straight, head thrown back"},
+ "photo2": {"name": "Skandasana", "source": "photo", "facts": {"left_knee": "straight", "right_knee": "deep", "spine": "neutral", "support": ["feet"]}, "note": "low side lunge on the right leg, left hand to the left foot, right arm back and up"},
+ "photo3": {"name": "Astavakrasana", "source": "photo", "facts": {"left_knee": "straight", "right_knee": "straight", "spine": "forward", "support": ["hands"]}, "note": "eight-angle pose, both legs to the side, elbows bent about 90"},
+ "photo4": {"name": "Eka Pada Rajakapotasana", "source": "photo", "facts": {"left_knee": "deep", "right_knee": "deep", "spine": "back", "support": ["pelvis", "knees"]}, "note": "pigeon with the back foot caught in the elbow, hands joined behind the head"},
+ "photo5": {"name": "High lunge", "source": "photo", "facts": {"left_knee": "bent", "right_knee": "straight", "spine": "neutral", "support": ["feet"]}, "note": "left foot in front, both arms straight up"},
+ "wood1": {"name": "unknown", "source": "wooden mannequin", "facts": {"left_knee": "bent", "right_knee": "bent", "spine": "neutral", "support": ["feet"]}, "note": "a walking doll, no yoga pose; right arm a little out"},
+ "wood2": {"name": "Dandasana", "source": "wooden mannequin", "facts": {"left_knee": "straight", "right_knee": "straight", "spine": "neutral", "support": ["pelvis", "feet"]}, "note": "sits with the legs forward, hands between the thighs, seen from above"},
+ "draw": {"name": "Ardha Chandrasana", "source": "drawing", "facts": {"left_knee": "bent", "right_knee": "straight", "spine": "neutral", "support": ["feet"]}, "note": "balance on the left leg, trunk sideways, right leg and right arm out; close to half moon but no hand on the floor"},
+ "render1": {"name": "Bhujangasana", "source": "render of this repo", "facts": {"left_knee": "straight", "right_knee": "straight", "spine": "back", "support": ["hands", "legs"]}, "note": "cobra with one arm straight up"},
+ "render4": {"name": "unknown", "source": "render of this repo", "facts": {"left_knee": "deep", "right_knee": "deep", "spine": "neutral", "support": ["pelvis"]}, "note": "sits with folded legs, right arm up to the side, left forearm up"}
+}

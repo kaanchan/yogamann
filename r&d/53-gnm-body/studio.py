@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-WORK = Path("D:/gnm-test/work")
+WORK = Path(os.environ.get("GNM_WORK", "D:/gnm-test/work"))
 PAGE = Path("D:/projects-data/yogamann/gnm")
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe"
 QUEUE = "C:/Users/kaanchan/Projects/GitHub/repos/kaanchan/mooladhara/scripts/gpu-queue.py"
@@ -60,15 +61,15 @@ def render_msi(jobs, name="jobs", size=(640, 640), samples=48, engine="CYCLES", 
                 r[k] = f"{remote}/{Path(j[k]).name}"
                 back[r[k]] = j[k]
         moved.append(r)
-    spec = WORK / f"{name}.json"
+    spec = WORK / f"job_{name}.json"  # own prefix: a job file once overwrote fits.json
     spec.write_text(json.dumps({"engine": engine, "device": device, "samples": samples, "size": size, "jobs": moved}))
     files = sorted({j["mesh"] for j in jobs}) + [str(spec), str(HERE / "render.py")]
     subprocess.run(["ssh", "msi", f"mkdir -p {remote}"], check=True)
     subprocess.run(["scp", "-q", *files, f"msi:{remote}/"], check=True)
     run = (f". /srv/apps/graphics/env.sh; cd {remote}; "
            "[ $(df --output=avail -BG /srv | tail -1 | tr -dc 0-9) -ge 60 ] || { echo LOW DISK; exit 9; }; "
-           f"flock -w 1800 /srv/apps/gpu.lock {blender} -b --factory-startup -P render.py -- {remote}/{name}.json "
-           f"> {name}.log 2>&1; tail -5 {name}.log >&2; cat {name}.report.txt")  # fmt: skip
+           f"flock -w 1800 /srv/apps/gpu.lock {blender} -b --factory-startup -P render.py -- {remote}/job_{name}.json "
+           f"> job_{name}.log 2>&1; tail -5 job_{name}.log >&2; cat job_{name}.report.txt")  # fmt: skip
     p = subprocess.run(["ssh", "msi", run], capture_output=True, text=True, encoding="utf-8", errors="replace")
     times = {}
     for line in p.stdout.splitlines():
@@ -88,7 +89,7 @@ def render_msi(jobs, name="jobs", size=(640, 640), samples=48, engine="CYCLES", 
 
 def render(jobs: list[dict], name="jobs", size=(640, 640), samples=48, engine="CYCLES", device="GPU") -> dict:
     """Run the jobs in one Blender process; returns {output: seconds}."""
-    spec = WORK / f"{name}.json"
+    spec = WORK / f"job_{name}.json"  # own prefix: a job file once overwrote fits.json
     spec.write_text(json.dumps({"engine": engine, "device": device, "samples": samples, "size": size, "jobs": jobs}))
     cmd = [BLENDER, "-b", "--factory-startup", "-P", str(HERE / "render.py"), "--", str(spec)]
     if device == "GPU" or engine != "CYCLES":

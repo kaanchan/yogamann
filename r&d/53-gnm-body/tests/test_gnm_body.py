@@ -1,0 +1,119 @@
+"""Needs the GNM environment (see ../README.md); skipped where GNM or its weights are missing.
+
+    D:/gnm-test/venv/Scripts/python.exe -m pytest "r&d/53-gnm-body/tests" -q
+"""
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+pytest.importorskip("gnm.shape")
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+
+import rig as rig_module  # noqa: E402
+
+if not list(Path(os.environ["GNM_CACHE_DIR"]).glob("**/gnm_body.npz")):
+    pytest.skip("GNM body weights not on this machine", allow_module_level=True)
+
+import describe  # noqa: E402
+import fit  # noqa: E402
+import poses  # noqa: E402
+from rig import LIMITS, NAMES, to_vector  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def rig():
+    torch.set_num_threads(4)
+    return rig_module.Rig()
+
+
+def test_our_joints_match_gnm(rig):
+    """Named failure: a wrong rest offset or axis would put our joints beside GNM's."""
+    from scipy.spatial.transform import Rotation
+
+    rng = np.random.default_rng(3)
+    a = torch.tensor([rng.uniform(*LIMITS.get(n, (-180, 180))) * 0.7 for n in NAMES], dtype=torch.float64)
+    m = rig.model
+    world = Rotation.from_matrix(rig.gnm_rotations(a).numpy()).as_rotvec().astype("f4")
+    T = np.asarray(m.joint_transforms_world(joints=m.template_joint_positions, translation=np.zeros(3, "f4"),
+                                            rotations=np.asarray(m.world_aligned_to_bone_aligned_rotations(world), "f4")))  # fmt: skip
+    assert np.abs(T[..., :3, 3] - rig.forward(a)[0].numpy()).max() < 1e-5
+
+
+@pytest.mark.parametrize("angle, joint, axis, sign", [
+    ("L_hip_flex", "left_foot", 2, 1), ("L_hip_abd", "left_foot", 0, 1), ("R_hip_abd", "right_foot", 0, -1),
+    ("L_knee_flex", "left_foot", 2, -1), ("L_arm_flex", "left_hand", 2, 1), ("R_arm_abd", "right_hand", 0, -1),
+    ("L_elbow_flex", "left_hand", 2, 1), ("spine_flex", "head", 2, 1), ("spine_side", "head", 0, 1),
+])  # fmt: skip
+def test_angle_goes_where_its_name_says(rig, angle, joint, axis, sign):
+    j = rig.idx[joint]
+    move = rig.forward(to_vector({angle: 40}))[0][j] - rig.forward(to_vector({}))[0][j]
+    assert sign * float(move[axis]) > 0.1
+
+
+def test_standing_straight_is_zero(rig):
+    P = rig.forward(to_vector({}))[0]
+    for s in ("left", "right"):
+        for a, b in (("arm", "hand"), ("leg", "foot")):
+            d = P[rig.idx[f"{s}_{b}"]] - P[rig.idx[f"{s}_{a}"]]
+            assert abs(float(d[0])) < 1e-6 and abs(float(d[2])) < 1e-6 and d[1] < 0
+
+
+def test_lotus_feet_lie_on_the_thighs(rig):
+    """Named failure: with hip_rot capped at 85 the right foot slid under the left thigh, 133 mm off."""
+    a, err = poses.settle(rig, poses.POSES["Padmasana"])
+    P = rig.forward(a)[0]
+    for s, t in (("left", "right"), ("right", "left")):
+        assert P[rig.idx[f"{s}_foot"], 1] > P[rig.idx[f"{t}_leg"], 1]
+    assert err < 0.04
+
+
+def test_overlap_sees_an_arm_through_the_belly(rig):
+    """Named failure: the first cobra fits put both forearms through the trunk."""
+    clear = to_vector(dict(arm_abd=15))
+    through = to_vector(dict(arm_abd=-15, arm_rot=-60, elbow_flex=70))
+    got = [float(fit.overlap(rig, *[fit.points3d(rig, v, None)[k] for k in (0, 2)])) for v in (clear, through)]
+    assert got[0] == 0 and got[1] > 5
+
+
+def test_round_trip_known_pose_comes_back(rig):
+    """A known body (warrior 2, turned 20 degrees, own proportions, 3 px noise) -> points -> fit -> compare."""
+    truth, _ = poses.settle(rig, poses.POSES["Virabhadrasana 2"])
+    starts = [poses.settle(rig, poses.POSES[n], steps=5)[0] for n in ("Tadasana", "Trikonasana", "Utkatasana")]
+    r = fit.selftest_one(rig, "Virabhadrasana 2", truth, 20, library=starts)
+    assert r["share"] < 1.0  # percent of body height, in the picture
+    assert r["joint3d_share"] < 6.0  # percent of body height, in space
+
+
+def test_describer_words(rig):
+    d = describe.describe(rig, dict(L_knee_flex=90, L_hip_flex=80, spine_flex=-40))
+    text = " ".join(d["text"])
+    assert "Left leg: knee bent 90°" in text and "Right leg: knee straight" in text and "arches back 40°" in text
+    assert "Balances on the right leg." in text
+
+
+def test_describer_admits_unknown(rig):
+    assert describe.describe(rig, dict(L_knee_flex=60, R_hip_flex=60, L_arm_abd=120))["name"] == "unknown"
+
+
+def test_cobra_is_not_called_tadasana(rig):
+    """Named failure: Tadasana had no height rule, so a cobra with straight legs scored 1.0 as Tadasana."""
+    a, _ = poses.settle(rig, poses.POSES["Bhujangasana"])
+    ranks = dict((n, s) for s, n in [describe.name_pose(describe.features(rig, a))[1][k] for k in range(3)])
+    assert ranks["Bhujangasana"] == 1.0 and ranks.get("Tadasana", 0) < 0.75
+
+
+def test_job_file_does_not_overwrite_results(tmp_path, monkeypatch):
+    """Named failure: a render job called "fits" wrote its job list over fits.json."""
+    import studio
+
+    monkeypatch.setattr(studio, "WORK", tmp_path)
+    (tmp_path / "fits.json").write_text("keep")
+    monkeypatch.setattr(studio.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(OSError("stop here")))
+    for f in (studio.render, studio.render_msi):
+        with pytest.raises(OSError):
+            f([], "fits")
+    assert (tmp_path / "fits.json").read_text() == "keep"

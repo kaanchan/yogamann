@@ -49,6 +49,7 @@ _SIDE = {
     "wrist_flex": (-90, 85),  # + toward the palm, - hand bent back
     "wrist_dev": (-35, 35),
     "finger_flex": (-10, 90),
+    "thumb_out": (0, 60),  # + brings the thumb beside the palm, for a hand flat on the floor
 }
 ROOT = ("root_pitch", "root_yaw", "root_roll")  # whole body; + pitch = face down
 LIMITS = dict(_SPINE)
@@ -181,6 +182,7 @@ class Rig:
             Q[f"{side}_elbow"] = rot(0, -h("elbow_flex"))
             Q[f"{side}_hand"] = (rot(1, -x * h("wrist_pron")) @ rot(2, -x * h("wrist_flex"))
                                  @ rot(0, -h("wrist_dev")))  # fmt: skip
+            Q[f"{side}_hand_thumb_1"] = rot(1, x * h("thumb_out"))
             for f in ("index", "middle", "ring", "pinky"):
                 for k in (1, 2, 3):
                     Q[f"{side}_hand_{f}_{k}"] = rot(2, -x * h("finger_flex"))

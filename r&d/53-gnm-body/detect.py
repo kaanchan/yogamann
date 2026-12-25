@@ -1,8 +1,9 @@
 """133 body, foot and hand points per picture, with the DWPose models this repo already uses.
 
 Runs in an environment that has rtmlib and onnxruntime (CPU):
-    D:/worktrees/yogamann-venv24/Scripts/python.exe detect.py out.json name=picture [name=picture@180 ...]
-@180 reads the picture upside down as well and keeps the surer reading (for headstands).
+    D:/worktrees/yogamann-venv24/Scripts/python.exe detect.py out.json name=picture [name=picture ...]
+Every picture is read four times, turned by 0, 90, 180 and 270 degrees: for bodies that are not upright a turned
+reading is often the better one, and the detector's own confidence does not tell which. fit.py decides.
 """
 import json
 import sys
@@ -28,26 +29,29 @@ def read(model, img: Image.Image):
     return points[best], conf[best], found, np.asarray(boxes)[best][:4].tolist(), len(boxes)
 
 
+def back(p, turn, w, h):
+    """Points found in a picture turned by `turn` degrees -> places in the upright picture (w x h)."""
+    x, y = p[:, 0], p[:, 1]
+    return np.stack({0: (x, y), 90: (w - y, x), 180: (w - x, h - y), 270: (y, h - x)}[turn], 1)
+
+
 def main(out, items):
     model = Wholebody(backend="onnxruntime", device="cpu", to_openpose=False)
     result = {}
     for item in items:
         name, path = item.split("=", 1)
-        turn = path.endswith("@180")
-        img = ImageOps.exif_transpose(Image.open(path.removesuffix("@180"))).convert("RGB")
+        img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
         k = min(1.0, BIG / max(img.size))
         img = img.resize((round(img.width * k), round(img.height * k)))
-        pts, conf, found, box, people = read(model, img)
-        turned = False
-        if turn:
-            p2, c2, f2, b2, n2 = read(model, img.rotate(180))
-            if c2[:17].mean() > conf[:17].mean():
-                pts, conf, found, people, turned = np.array(img.size) - p2, c2, f2, n2, True
-        result[name] = {"size": img.size, "points": np.round(pts, 2).tolist(), "conf": np.round(conf, 3).tolist(),
-                        "person_found": found, "people": people, "read_upside_down": turned}  # fmt: skip
+        readings = []
+        for turn in (0, 90, 180, 270):
+            pts, conf, found, _, people = read(model, img.rotate(turn, expand=True))
+            readings.append({"turn": turn, "points": np.round(back(pts, turn, *img.size), 2).tolist(),
+                             "conf": np.round(conf, 3).tolist(), "person_found": found, "people": people})  # fmt: skip
+        result[name] = {"size": img.size, "readings": readings}
         img.save(Path(out).with_name(f"photo_{name}.png"))
-        print(name, img.size, "found" if found else "NO PERSON BOX", people, "mean conf", round(float(conf[:17].mean()), 2),
-              "weak:", [i for i in range(23) if conf[i] < 0.3])  # fmt: skip
+        print(name, img.size, "mean conf per turn", [round(float(np.mean(r["conf"][:17])), 2) for r in readings],
+              "people", [r["people"] for r in readings])  # fmt: skip
     Path(out).write_text(json.dumps(result), encoding="utf-8")
 
 

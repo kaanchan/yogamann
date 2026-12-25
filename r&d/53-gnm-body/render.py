@@ -4,6 +4,7 @@
 
 jobs.json: {"engine": "CYCLES"|"EEVEE", "device": "GPU"|"CPU", "samples": 64, "size": [w, h], "jobs": [
   {"mesh": "x.npz", "out": "x.png", "yaw": 35, "pitch": 8}            one still
+  {..., "focus": [x, y, z], "radius": 0.2}                            a close-up around a point (model axes)
   {"mesh": "x.npz", "out": "dir/f_", "turntable": 72}                 frames f_000.png ...
   {"mesh": "x.npz", "out": "x.png", "camera": {"f":..,"cx":..,"cy":..,"w":..,"h":..}}  photo camera, no floor
   {"mesh": "x.npz", "glb": "x.glb"}                                   export only
@@ -122,7 +123,7 @@ scene.collection.objects.link(cam)
 scene.camera = cam
 
 
-def place_studio_camera(v, yaw, pitch, fixed=None):
+def place_studio_camera(v, yaw, pitch, fixed=None, focus=None):
     lo, hi = (v.min(0), v.max(0)) if fixed is None else fixed
     mid = Vector(((lo + hi) / 2).tolist())
     cam.data.lens, cam.data.sensor_width = 70, 36
@@ -134,7 +135,10 @@ def place_studio_camera(v, yaw, pitch, fixed=None):
     w, h = scene.render.resolution_x, scene.render.resolution_y
     tx = 36 / 70 / 2 * min(1, w / h)
     ty = 36 / 70 / 2 * min(1, h / w)
-    if fixed is None:
+    if focus is not None:
+        mid = Vector((focus[0], -focus[2], focus[1]))
+        dist = focus[3] / min(tx, ty)
+    elif fixed is None:
         cx, cy = (q[:, 0].min() + q[:, 0].max()) / 2, (q[:, 1].min() + q[:, 1].max()) / 2
         q = q - [cx, cy, 0]
         mid = mid + Vector((R @ np.array([cx, cy, 0])).tolist())
@@ -179,7 +183,8 @@ for job in cfg["jobs"]:
             bpy.ops.render.render(write_still=True)
         report("TIME", job["out"], round(time.time() - t, 2))
     else:
-        place_studio_camera(v, job.get("yaw", 35), job.get("pitch", 8))
+        place_studio_camera(v, job.get("yaw", 35), job.get("pitch", 8),
+                            focus=[*job["focus"], job["radius"]] if "focus" in job else None)
         scene.render.filepath = job["out"]
         bpy.ops.render.render(write_still=True)
         report("TIME", job["out"], round(time.time() - t, 2))
