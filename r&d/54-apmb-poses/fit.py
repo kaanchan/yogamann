@@ -58,10 +58,7 @@ def mesh(sol, a, root):
         W = W if W.shape[0] == len(V) else W.T
         lump = np.zeros((len(V), len(b.keep)))
         for j in range(W.shape[1]):
-            k = j
-            while k not in b.pos:
-                k = b.rig.parents[k]
-            lump[:, b.pos[k]] += W[:, j]
+            lump[:, b.home(j)] += W[:, j]
         names = [str(n) for n in m.vertex_group_names]
         inside = np.zeros(len(V), bool)
         for n in ("upper_teeth_and_gums", "lower_teeth_and_gums", "tongue"):

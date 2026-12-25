@@ -1,4 +1,4 @@
-"""Pictures of the player page: shoot.py PAGE.html OUT.jpg [--size WxH] [--turn YAW,PITCH] T T ... (seconds), one sheet."""
+"""Pictures of the player page: shoot.py PAGE.html OUT.jpg [--size WxH] [--turn YAW,PITCH] [--each DIR] T T ... (seconds), one sheet."""
 import io, sys
 from pathlib import Path
 from PIL import Image
@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 a = sys.argv[1:]
 opt = {}
-for k in ("--size", "--turn", "--mode", "--cols"):
+for k in ("--size", "--turn", "--mode", "--cols", "--each"):
     if k in a:
         i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
 w, h = map(int, opt.get("--size", "760x700").split("x"))
@@ -25,6 +25,10 @@ with sync_playwright() as p:
         g.evaluate("t=>flow.at(t)", x)
         ims.append(Image.open(io.BytesIO(g.screenshot())).convert("RGB"))
     b.close()
+if "--each" in opt:  # one file per picture: DIR/01.jpg ...
+    Path(opt["--each"]).mkdir(parents=True, exist_ok=True)
+    for i, m in enumerate(ims):
+        m.save(Path(opt["--each"]) / f"{i + 1:02d}.jpg", quality=84)
 c = min(int(opt.get("--cols", 4)), len(ims))
 S = Image.new("RGB", (w * c, h * -(-len(ims) // c)), "white")
 for i, m in enumerate(ims):

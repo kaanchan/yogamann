@@ -47,11 +47,12 @@ HI = torch.tensor([LIMITS.get(n, (-900, 900))[1] for n in NAMES], dtype=T)
 
 
 class Body:
-    def __init__(self, n_skin=900, seed=0):
+    def __init__(self, n_skin=900, seed=0, fingers=False):  # fingers: the four fingers bend together at the knuckles
+        self.fingers = fingers
         self.rig = r = Rig()
         r.Z, r.J0 = r.Z.to(T), r.J0.to(T)
         idx = r.idx
-        self.keep = [j for j, n in enumerate(r.names) if not ("_hand_" in n or n.endswith("_eye"))]
+        self.keep = [j for j, n in enumerate(r.names) if not ("_hand_" in n or n.endswith("_eye")) or (fingers and n.endswith("_hand_middle_1"))]
         self.pos = {j: k for k, j in enumerate(self.keep)}
         m = r.model
         V = np.asarray(m.template_vertex_positions, float)
@@ -59,10 +60,7 @@ class Body:
         W = W if W.shape[0] == len(V) else W.T
         lump = np.zeros((len(V), len(self.keep)))
         for j in range(W.shape[1]):
-            k = j
-            while k not in self.pos:
-                k = r.parents[k]
-            lump[:, self.pos[k]] += W[:, j]
+            lump[:, self.home(j)] += W[:, j]
         skin = np.flatnonzero(np.asarray(m.vertex_groups)[[str(n) for n in m.vertex_group_names].index("skin")] > 0.5)
         # farthest-point choice spreads the sample evenly over the body
         rng, pool = np.random.default_rng(seed), skin
@@ -85,6 +83,15 @@ class Body:
         self.head = {"crown": mid[mid[:, 1].argmax()], "forehead": front(top - 0.055), "nose": nose, "chin": front(nose[1] - 0.065),
                      "head_back": mid[np.argmin(mid[:, 2] + 50 * np.maximum(0, abs(mid[:, 1] - (top - 0.09)) - 0.01))]}  # fmt: skip
         self.sites = self._sites()
+
+    def home(self, j):
+        """Place in keep of the part that carries joint j."""
+        n = self.rig.names[j]
+        if self.fingers and "_hand_" in n and "thumb" not in n:
+            return self.pos[self.rig.idx[n.split("_hand_")[0] + "_hand_middle_1"]]
+        while j not in self.pos:
+            j = self.rig.parents[j]
+        return self.pos[j]
 
     def _sites(self):
         r, out = self.rig, {}
@@ -126,6 +133,7 @@ class Body:
             t[f"{side}_shoulder"] = [(2, f"{S}_clav_up", x), (1, f"{S}_clav_fwd", -x)]
             t[f"{side}_arm"] = [(0, f"{S}_arm_flex", -1), (2, f"{S}_arm_abd", x), (1, f"{S}_arm_rot", x)]
             t[f"{side}_elbow"] = [(0, f"{S}_elbow_flex", -1)]
+            t[f"{side}_hand_middle_1"] = [(2, f"{S}_finger_flex", -x)]
             t[f"{side}_hand"] = [(1, f"{S}_wrist_pron", -x), (2, f"{S}_wrist_flex", -x), (0, f"{S}_wrist_dev", -1)]
         M = torch.zeros(K, 3, len(NAMES), dtype=T)  # angle of turn i of joint k = M @ a
         E1, E2 = torch.zeros(K, 3, 3, 3, dtype=T), torch.zeros(K, 3, 3, 3, dtype=T)  # sin and 1-cos parts

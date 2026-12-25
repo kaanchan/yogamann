@@ -1,7 +1,7 @@
 """Puts figure, movement and step texts into the one page of the player.
 
     web.py pack flow/figure.npz flow/seq.npz flow/pack.json      (MSI) numbers only
-    web.py page pack.json practices.json OUT.html                (laptop) adds the text from the book: local page only
+    web.py page pack.json practices.json OUT.html [STILLS]       (laptop) adds the text from the book: local page only
 """
 from __future__ import annotations
 
@@ -66,12 +66,19 @@ def pack(fig, seq, out):
     M4 = np.concatenate([q8(np.clip(M[:, :3] / 0.06, -1, 1)), q8(M[:, 3:4])], 1)
     E = np.stack([np.round(M[:, 4] * 255), M[:, 5] * 255], 1).astype(np.uint8)
     V1 = np.concatenate([f["V"], np.ones((len(f["V"]), 1))], 1)
-    lo, hi = np.full(3, 9.0), np.full(3, -9.0)
+    lo, hi, per = np.full(3, 9.0), np.full(3, -9.0), []
     for t in range(0, len(A), 6):
         m = np.einsum("nk,nkij->nij", f["W4"][::7], A[t][f["I4"][::7]])
         X = np.einsum("nij,nj->ni", m, V1[::7])
         lo, hi = np.minimum(lo, X.min(0)), np.maximum(hi, X.max(0))
+        per.append([X[:, 1].max(), X[:, 2].min(), X[:, 2].max()])
     lo[1] = 0
+    # a quiet frame for narrow screens: the room needed within 1.6 seconds around, then smoothed (round the seam too)
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+
+    per = np.array(per)
+    near = np.stack([maximum_filter1d(per[:, 0], 17, mode="wrap"), -maximum_filter1d(-per[:, 1], 17, mode="wrap"), maximum_filter1d(per[:, 2], 17, mode="wrap")], 1)
+    near = gaussian_filter1d(near, 5, axis=0, mode="wrap")
     fps = info["fps"]
     steps = [dict(step=k["step"], start=k["start"] / fps, end=min(k["end"], info["frames"]) / fps, breath=SEQ.BREATH[k["step"]]) for k in info["keys"] if k["step"]]
     out = Path(out)
@@ -79,7 +86,7 @@ def pack(fig, seq, out):
         joints=len(J), frames=info["frames"], fps=fps, J=J.round(5).tolist(), q=b64(np.round(quats(A[..., :3]) * 32767).astype(np.int16)), p=b64(np.round(P * 10000).astype(np.int16)),
         breath=b64(np.round(np.clip(breath_line(info["keys"], info["frames"]), 0, 1) * 255).astype(np.uint8)), V=b64(np.round(f["V"] * 16000).astype(np.int16)),
         N=b64(np.concatenate([q8(f["N"]), np.zeros((len(M), 1), np.int8)], 1)), I=b64(f["I4"].astype(np.uint8)), W=b64(W.astype(np.uint8)), M=b64(M4), E=b64(E), F=b64(f["F"].astype(np.uint16)),
-        eye=[float(f["eyes"][0, 0]), float(f["eyes"][0, 1]), float(f["eyes"][0, 2])], box=[lo.round(3).tolist(), hi.round(3).tolist()], steps=steps)))  # fmt: skip
+        eye=[float(f["eyes"][0, 0]), float(f["eyes"][0, 1]), float(f["eyes"][0, 2])], near=near.round(3).tolist(), box=[lo.round(3).tolist(), hi.round(3).tolist()], steps=steps)))  # fmt: skip
     print("box", lo.round(2), hi.round(2), "file", round(out.stat().st_size / 1e6, 2), "MB")
 
 
@@ -106,11 +113,12 @@ def texts(practices):
     return out
 
 
-def page(packed, practices, out):
+def page(packed, practices, out, stills=None):
     d = json.loads(Path(packed).read_text())
     t = texts(practices)
     for s in d["steps"]:
         s["name"], s["eng"], s["text"] = t[s["step"]]
+    d["stills"] = [base64.b64encode((Path(stills) / f"{i:02d}.jpg").read_bytes()).decode() for i in range(1, 13)] if stills else []
     html = (HERE / "player.html").read_text(encoding="utf8").replace("/*DATA*/", json.dumps(d, ensure_ascii=False).replace("</", "<\\/"))
     Path(out).write_text(html, encoding="utf8")
     print(out, round(len(html) / 1e6, 2), "MB")

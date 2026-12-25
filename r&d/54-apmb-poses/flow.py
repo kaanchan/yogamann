@@ -17,13 +17,31 @@ import numpy as np
 import torch
 
 import surya as SEQ
-from body import HI, INDEX, LO, NAMES, T, names_to_vec
+from angles import MAN
+from body import Body, HI, INDEX, LO, NAMES, T, names_to_vec
 from solve import SOFT, Solver
 
 torch.set_num_threads(1)
 LO, HI = LO.clone(), HI.clone()
-for _s in "LR":
-    LO[INDEX[f"{_s}_toe_flex"]] = -85  # toes turned under in steps 6 and 7
+for _n, _i in INDEX.items():  # human limits, narrower than those of the solver for single poses
+    _k = MAN.get(_n.split("_", 1)[1] if _n[:2] in ("L_", "R_") else _n)
+    if _k:
+        LO[_i], HI[_i] = _k
+_W = {"root_yaw": 4, "root_roll": 4, "spine_twist": 3, "spine_side": 3, "neck_twist": 4, "neck_side": 4, "wrist_dev": 2.5, "ankle_inv": 2, "hip_rot": 1.6,
+      "knee_rot": 2.5, "arm_rot": 0.6, "wrist_pron": 0.6, "wrist_flex": 0.7}  # fmt: skip
+SCALE = torch.tensor([_W.get(n, _W.get(n.split("_", 1)[1] if n[:2] in ("L_", "R_") else n, float(s))) for n, s in zip(NAMES, SOFT)], dtype=T) / 22.0
+_L = torch.tensor([INDEX["R" + n[1:]] if n.startswith("L_") else INDEX["L" + n[1:]] if n.startswith("R_") else i for i, n in enumerate(NAMES)])
+_S = torch.tensor([-1.0 if n in ("root_yaw", "root_roll", "spine_twist", "spine_side", "neck_twist", "neck_side") else 1.0 for n in NAMES])
+
+
+_N = torch.tensor([INDEX["neck_side"], INDEX["neck_twist"]])
+
+
+def even(a, root, sym):
+    """Rows marked in sym become the same left and right (in place)."""
+    a[sym] = (a[sym] + a[sym][:, _L] * _S) / 2
+    root[sym, 0] = 0
+    a[:, _N] = 0  # the head never tilts or turns aside in this practice
 
 
 def ready(sol):
@@ -89,14 +107,17 @@ def flat_hands(sol):
         place = lambda sel: (lambda X: X[np.argsort(X @ normal)[-6:]].mean(0))(V[sel])  # noqa: E731  # deepest skin on the palm side
         rough = (V - J[i[f"{side}_hand"]]) @ along
         p = {"hand_heel": place((own == i[f"{side}_hand"]) & (rough < 0.045)), "index_tip": place(own == i[f"{side}_hand_index_3"]),
-             "pinky_tip": place(own == i[f"{side}_hand_pinky_3"])}  # fmt: skip
-        mid = np.mean(list(p.values()), 0)
+             "pinky_tip": place(own == i[f"{side}_hand_pinky_3"]),
+             "knuckles": place(np.isin(own, [i[f"{side}_hand_{q_}_1"] for q_ in ("index", "middle", "ring", "pinky")]))}  # fmt: skip
+        p["knuckles"] += ((p["hand_heel"] - p["knuckles"]) @ (n_ := unit(np.cross(p["index_tip"] - p["hand_heel"], p["pinky_tip"] - p["hand_heel"])))) * n_  # into the plane
+        mid = np.mean([p[z] for z in ("hand_heel", "index_tip", "pinky_tip")], 0)
         n = unit(np.cross(p["index_tip"] - p["hand_heel"], p["pinky_tip"] - p["hand_heel"]))
         f = unit((p["index_tip"] + p["pinky_tip"]) / 2 - p["hand_heel"])
         c = np.cross(n, f)
         c = c if c @ (p["index_tip"] - p["pinky_tip"]) > 0 else -c
         for name, v in p.items():
-            b.sites[f"{s}_{name}"] = (b.pos[i[f"{side}_hand"]], torch.tensor(v - J[i[f"{side}_hand"]], dtype=T))
+            part = f"{side}_hand" if name == "hand_heel" else f"{side}_hand_middle_1"
+            b.sites[f"{s}_{name}"] = (b.pos[i[part]], torch.tensor(v - J[i[part]], dtype=T))
             out[name] = (float((v - mid) @ f), float((v - mid) @ c))
         deep = (V[own == i[f"{side}_hand_thumb_3"]] - mid) @ (n if n @ normal > 0 else -n)
         print(side, "thumb turned", round(float(np.degrees(t))), "deg, deepest", round(float(deep.max()) * 1000), "mm through the plane of the hand")
@@ -124,7 +145,9 @@ def pins_of(sol, key, L):
     for s, x, f in (("L", 1, lf), ("R", -1, rf)):
         for n, v in foot_pins(sol, x * SEQ.FX, f, L).items():
             out[f"{s}_{n}"] = v
-        for n, (along, across) in sol.hand.items():  # three places of the flat hand: heel, index tip, little finger tip
+        for n, (along, across) in sol.hand.items():  # places of the flat hand: heel, knuckles, tips of index and little finger
+            if n == "hand_heel" and name in SEQ.FINGERTIPS and hands == "floor":
+                continue
             if hands == "floor":
                 out[f"{s}_{n}"] = ([x * (SEQ.HX - across), 0.003, SEQ.HZ + along], 1.0)
             elif hands == "pray":  # palms together, fingers up and a little to the front, index side to the chest
@@ -150,12 +173,12 @@ def pin_table(rows):
     return tab
 
 
-def solve(sol, a0, root0, pins, steps, track=torch.ones(1), root_track=0.0, smooth=0.0, balance=None, straight=None, lr=1.2, pin=500.0, log=0, start=None):
+def solve(sol, a0, root0, pins, steps, track=torch.ones(1), root_track=0.0, smooth=0.0, balance=None, straight=None, lr=1.2, pin=500.0, log=0, start=None, sym=None):
     a = (a0 if start is None else start).clone().clamp(LO, HI).requires_grad_()
     r0 = root0.clone()
     root = root0.clone().requires_grad_()
     opt = torch.optim.Adam([{"params": [a], "lr": lr}, {"params": [root], "lr": lr * 0.008}], betas=(0.85, 0.99))
-    scale = SOFT / 22.0
+    scale = SCALE
     pull = None
     for k in range(steps):
         if k in (int(steps * 0.65), int(steps * 0.88)):
@@ -184,6 +207,8 @@ def solve(sol, a0, root0, pins, steps, track=torch.ones(1), root_track=0.0, smoo
         loss.backward()
         opt.step()
         with torch.no_grad():
+            if sym is not None:
+                even(a, root, sym)
             a.clamp_(LO, HI)
         if log and k % log == 0:
             print(k, round(float(loss), 3), flush=True)
@@ -224,22 +249,22 @@ def solve_keys(sol, ways=(1.05, 1.15, 1.25, 1.35, 1.45), steps=700):
         for nme in SEQ.STRAIGHT.get(k[0], []):
             st[i, INDEX[nme]] = 1
     bal = torch.tensor([1.0 if k[1] in (1, 2, 3, 10, 11, 12) else 0.0 for k in ks] * len(ways))
-    a, root = solve(sol, a0, root, pins, steps, balance=bal, straight=st, track=torch.tensor([SEQ.STIFF.get(k[0], 1.0) for k in ks] * len(ways)))
+    a, root = solve(sol, a0, root, pins, steps, balance=bal, straight=st, sym=torch.tensor([k[0] not in SEQ.UNEVEN for k in ks] * len(ways)), track=torch.tensor([SEQ.STIFF.get(k[0], 1.0) for k in ks] * len(ways)))
     err = errors(sol, a, root, pins)
     return ks, a.view(len(ways), n, -1), root.view(len(ways), n, 3), [err[i * n : (i + 1) * n] for i in range(len(ways))]
 
 
 def main_keys(out):
-    sol = ready(Solver())
+    sol = ready(Solver(Body(fingers=True)))
     t = time.time()
-    ways = (1.18,)
+    ways = (1.14,)
     ks, a, root, err = solve_keys(sol, ways)
     cost = []
     for i, L in enumerate(ways):
         c = sum(e["pin_cm"] + e["overlap_cm"] + max(0, e["floor_cm"]) for e, k in zip(err[i], ks) if k[1])
         cost.append(c)
         print("feet back", L, "cost", round(c, 1), "worst", max((e["pin_cm"], k[0], e["at"]) for e, k in zip(err[i], ks)))
-    b = 0  # the cost is flat over the way (19.6 to 23.6 for 1.05 to 1.45 m); 1.18 m gives the mountain and the rider of the book
+    b = 0  # the cost is flat over the way (19.6 to 23.6 for 1.05 to 1.45 m); 1.14 m gives the mountain and the rider of the book
     for k, e in zip(ks, err[b]):
         print(k[1], k[0], e)
     np.savez(out, a=a[b].numpy(), root=root[b].numpy(), L=ways[b])
@@ -325,17 +350,26 @@ def row_pins(sol, ks, at, L, x):
                 else:  # hands from the floor to the chest and back never happen in one move
                     r[m] = (pa, wa * float(1 - ease(u / 0.25))) if u < 0.5 else (pb, wb * float(ease((u - 0.75) / 0.25)))
             elif m in A:
-                r[m] = (A[m][0], A[m][1] * float(1 - ease(u / near.get(m, 0.22))))
+                r[m] = (A[m][0], A[m][1] * float(1 - ease(u / near.get(m, 0.27))))
             else:
-                r[m] = (B[m][0], B[m][1] * float(ease((u - 0.78) / 0.22)))
+                r[m] = (B[m][0], B[m][1] * float(ease((u - 0.74) / 0.26)))
         rows.append({m: v for m, v in r.items() if v[1] > 1e-4})
     return rows
+
+
+def even_rows(ks, at, x):
+    """True where the pose and its neighbours are the same left and right."""
+    out = np.ones(len(x), bool)
+    for i, k in enumerate(ks):
+        if k[0] in SEQ.UNEVEN:
+            out &= ~((x > at[max(0, i - 1)][1] + 1e-6) & (x < at[min(len(ks) - 1, i + 1)][0] - 1e-6))
+    return torch.tensor(out)
 
 
 def main_move(out):
     from scipy.interpolate import CubicSpline
 
-    sol = ready(Solver())
+    sol = ready(Solver(Body(fingers=True)))
     d = np.load(out.parent / "keys.npz")
     ks, L = SEQ.keys(), float(d["L"])
     at, total = times(ks)
@@ -343,13 +377,13 @@ def main_move(out):
     x = np.arange(0, total + 1e-6, 1 / KNOTS)
     a0, r0 = reference(at, d["a"], d["root"], x)
     still = torch.tensor([1.0 if any(k[1] and s <= t <= e for k, (s, e) in zip(ks, at)) else 0.35 for t in x], dtype=T)
-    a, r = solve(sol, a0, r0, pin_table(row_pins(sol, ks, at, L, x)), 260, track=still, root_track=3.0, smooth=1.0, lr=0.8, log=60)
+    a, r = solve(sol, a0, r0, pin_table(row_pins(sol, ks, at, L, x)), 260, sym=even_rows(ks, at, x), track=still, root_track=3.0, smooth=1.0, lr=0.8, log=60)
     print("knots", len(x), "seconds", round(time.time() - t0), flush=True)
     xs = np.arange(0, round(total * FPS)) / FPS
     af = torch.tensor(CubicSpline(x, a.numpy())(np.clip(xs, 0, x[-1])), dtype=T)
     rf = torch.tensor(CubicSpline(x, r.numpy())(np.clip(xs, 0, x[-1])), dtype=T)
     pins = pin_table(row_pins(sol, ks, at, L, xs))
-    af, rf = solve(sol, af, rf, pins, 110, track=torch.full((len(xs),), 0.5), root_track=5.0, smooth=25.0, lr=0.15, pin=900.0, log=30)
+    af, rf = solve(sol, af, rf, pins, 110, sym=even_rows(ks, at, xs), track=torch.full((len(xs),), 0.5), root_track=5.0, smooth=25.0, lr=0.15, pin=900.0, log=30)
     # the end is the beginning: the difference is spread over the last three seconds
     w = torch.tensor(ease((xs - xs[-1] + 3) / 3), dtype=T)[:, None]
     af, rf = af + w * (af[0] - af[-1]), rf + w * (rf[0] - rf[-1])

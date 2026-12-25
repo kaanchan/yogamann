@@ -11,7 +11,7 @@ import sys
 import numpy as np
 import torch
 
-from body import NAMES
+from body import NAMES, Body
 from flow import ready
 from solve import Solver
 
@@ -43,6 +43,21 @@ def ball(c, r, squash, nu=20, nv=14):
     return np.array(P), np.array(F)
 
 
+def slim(V, W, b, i, J):
+    """An ordinary slender build: the model's middle is wide and its belly stands out, most of all when it bends back."""
+    limbs = W[:, [b.pos[i[f"{s}_{n}"]] for s in ("left", "right") for n in ("arm", "elbow", "hand", "hand_middle_1", "knee", "foot", "toe_base")]].sum(1)
+    w = np.clip(1 - limbs, 0, 1)
+    waist, hip, chest = J[i["spine_1"]][1] + 0.05, J[i["left_leg"]][1] + 0.02, J[i["spine_3"]][1] + 0.02
+    g = lambda y, s: np.exp(-(((V[:, 1] - y) / s) ** 2))  # noqa: E731
+    side = 1 - w * (0.15 * g(waist, 0.10) + 0.05 * g(chest, 0.12) + 0.03 * g(hip, 0.10))
+    deep = 1 - w * (0.20 * g(waist - 0.03, 0.12) + 0.10 * g(chest, 0.10) + 0.07 * g(hip, 0.09))
+    out = V.copy()
+    out[:, 0] *= side
+    back = J[i["spine_1"]][2] - 0.045  # the back keeps its place, the front goes in
+    out[:, 2] = np.where(V[:, 2] > back, back + (V[:, 2] - back) * deep, V[:, 2])
+    return out
+
+
 def build(sol):
     from fit import _FULL, mesh
 
@@ -55,15 +70,18 @@ def build(sol):
     j = lambda n: J[i[n]]  # noqa: E731
     k = lambda n: b.pos[i[n]]  # noqa: E731
     F = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+    V = slim(V, W, b, i, J)
     N = normals(V, F)
     top_y = V[:, 1].max()
-    arm = {s: W[:, [k(f"{s}_{n}") for n in ("arm", "elbow", "hand")]].sum(1) for s in ("left", "right")}
+    arm = {s: W[:, [k(f"{s}_{n}") for n in ("arm", "elbow", "hand", "hand_middle_1")]].sum(1) for s in ("left", "right")}
     arms = arm["left"] + arm["right"]
     leg = {s: W[:, [k(f"{s}_{n}") for n in ("leg", "knee", "foot", "toe_base")]].sum(1) for s in ("left", "right")}
     legs = leg["left"] + leg["right"]
     # the top: under a round neck line, to the wrists, down over the hips
     neck = j("neck")
-    d_neck = (neck[1] + 0.005) - V[:, 1] + 0.55 * (V[:, 2] - neck[2]) * -1.0
+    c_neck = neck + np.array([0, -0.012, 0.012])
+    d_neck = np.linalg.norm((V - c_neck) / [1.0, 0.85, 1.0], axis=1) - 0.088  # a round neck line close to the neck
+    d_neck = np.where((V[:, 1] > neck[1] + 0.03) & (W[:, k("head")] + W[:, k("neck")] > 0.5), -np.abs(d_neck) - 0.001, d_neck)
     d_wrist = np.full(len(V), 1.0)
     for s in ("left", "right"):
         e, h = j(f"{s}_elbow"), j(f"{s}_hand")
@@ -123,6 +141,6 @@ def build(sol):
 
 
 if __name__ == "__main__":
-    f = build(ready(Solver()))
+    f = build(ready(Solver(Body(fingers=True))))
     np.savez_compressed(sys.argv[1], **{k: v.astype(np.float32) if np.asarray(v).dtype.kind == "f" else v for k, v in f.items()})
     print("points", len(f["V"]), "triangles", len(f["F"]), "joints", len(f["J"]), "eyes", f["eyes"].round(3).tolist(), "head top", f["top"])
