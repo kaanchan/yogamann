@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google's body model on yoga poses</title>
+<style>
+:root{--ink:#2b2622;--soft:#6c635b;--paper:#f6f3ee;--card:#fff;--line:#e2dbd1;--clay:#9a5f3f;--good:#2f6b46;--mid:#8a6414;--bad:#a23b2c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 22px 80px}
+h1{font:600 40px/1.12 Georgia,"Times New Roman",serif;margin:0 0 10px;text-wrap:balance}
+h2{font:600 28px/1.2 Georgia,serif;margin:64px 0 8px}
+h3{font-size:19px;margin:26px 0 8px}h4{margin:8px 0 2px;font-size:16px}
+p{margin:6px 0;max-width:75ch}small{color:var(--soft);font-weight:400}
+.lead{font-size:19px}
+figure{margin:0}img,video{display:block;width:100%;height:auto;border-radius:6px;background:#ddd}
+figcaption{font-size:14px;color:var(--soft);padding:5px 2px 0}figcaption:empty{display:none}
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+.verdicts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+.v{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px}.v h3{margin:0;font-size:15px;color:var(--soft);font-weight:600}
+.v p{font-size:15.5px}.v .ans{font:600 22px/1.25 Georgia,serif;margin:4px 0 6px}
+.v.good .ans,b.good{color:var(--good)}.v.mid .ans{color:var(--mid)}.v.bad .ans,b.bad,td.bad{color:var(--bad)}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(3,1fr)}.grid.poses .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.grid.six{grid-template-columns:repeat(6,1fr);gap:10px}.pose p{font-size:15px}.m{color:var(--soft);font-size:14.5px}
+.wide{margin:14px 0}
+.photo{border-top:1px solid var(--line);padding:8px 0 22px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:start}.two{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:8px}
+.said{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:15.5px;align-self:start}
+summary{cursor:pointer;color:var(--clay)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15.5px}td,th{padding:5px 18px 5px 0;border-bottom:1px solid var(--line);text-align:left}
+.glide{max-width:560px}a{color:var(--clay)}
+@media(max-width:820px){.hero,.four{grid-template-columns:1fr 1fr}.verdicts,.two,.grid{grid-template-columns:1fr}.grid.six{grid-template-columns:1fr 1fr}h1{font-size:31px}}
+</style>
+</head>
+<body><main>
+<h1>Google's body model on yoga poses</h1>
+<p class="lead">It holds all [[nposes]] yoga poses we set, the lotus and the headstand too. It cannot read a pose from a photo by itself, so we built that step: four of five photos match from the camera's side, but only two of them also look believable when you walk around the body.</p>
+<p class="lead"><a href="3d/index.html"><b>Turn all [[nposes]] poses in 3D</b></a>, with close-ups of face, hands and feet.</p>
+<div class="hero">@@HERO@@</div>
+
+<h2>Is it useful?</h2>
+<div class="verdicts">@@VERDICTS@@</div>
+
+<h2>From picture to body</h2>
+<p>For each picture: the repo's own detector finds points on the body, and our fit moves the Google model until it matches them. Google released a whole-body model (a preview, 21 December 2026), and that is the one used here. Only Google's part that reads a photo is for the head alone so far, so reading the pose is our own work.</p>
+<p class="m">Measured against the detector's points, not against the real person. A small error does not mean the pose is right: Astavakrasana below fits well, and yet its knees and spine are wrong. Blue is the left side of the body, orange the right.</p>
+<h3>Five photos: [[photo_px]] px, [[photo_share]]% of body height on average</h3>
+@@PHOTOS@@
+<h3>Two wooden dolls, a drawing and two of this repo's own renders: [[other_px]] px, [[other_share]]%</h3>
+<p class="m">The repo has only five photos, so these five fill up to ten.</p>
+@@OTHERS@@
+
+<h2>How far off is the depth?</h2>
+<p>We took poses whose true shape we know, turned them into flat points, fitted them again and compared in space, after lining up turn, size and place. The fit never got the answer as a starting pose.</p>
+<p><b>Joints end up [[cm3]] cm from the truth on average ([[mean3]]% of body height, middle value [[median3]]%).</b> In [[bad3]] of [[n3]] views it is over 6%: there the picture fits and the body is wrong. This is with nearly perfect points; real photos will do worse.</p>
+<div class="scroll"><table><tr><th>Pose</th><th>Seen from 20° to the side</th><th>Seen from 65° to the side</th><th>Error in the picture</th></tr>@@TABLE@@</table></div>
+
+<h2>The describer</h2>
+<p>Rules turn the joint angles into words and a name. I wrote my own label for each picture before it ran. Of [[named]] pictures with a named pose it found [[right]]; for the others it said "unknown". Wrong names: [[wrong]]. Of [[facts]] checked facts (knees, spine, what carries the body) [[facts_ok]] are right; an extra part on the floor is not counted as a fault.</p>
+<p class="m">One rule was mended after a first run called a cobra Tadasana. The name rules and the starting shapes of the fit were written by someone who had seen these pictures, so new pictures will do worse.</p>
+
+<h2>The body alone</h2>
+<p>Every pose is a list of joint angles, then hands, feet and floor are pulled together until they touch.</p>
+<p><b>Google's part:</b> the body, its joints and its shapes. <b>Our part:</b> the pose angles, softer knees, hips and shoulders, the finger shapes, the closed eyes, the press on the floor, and the toes. Google's mesh has a smooth foot front without toes and one toe joint per foot; we shaped five simple toes, which bend together, not one by one.</p>
+@@GALLERY@@
+
+<h3>Where it breaks</h3>
+<p>Google says this first version has no trained correction for bent joints. That shows: folds are sharp, flesh does not press or bulge, and nothing stops one part from sinking into another. [[worst]] changes most: [[worst_raw]]% volume in Google's body. Our corrections make the joints look rounder but do not bring volume back: with them, and with the body pressed on the floor, it is [[worst_new]]%.</p>
+<div class="grid poses">@@CLOSE@@</div>
+
+<h3>Body shapes</h3>
+@@SHAPES@@
+
+<h2>In motion</h2>
+<div class="grid">@@FILMS@@</div>
+@@GLIDE@@
+<p>One posed body to open in Blender: <a href="gnm_natarajasana.glb">gnm_natarajasana.glb</a>. Opened again in Blender it has the right height.</p>
+
+<h2>Laptop or MSI?</h2>
+@@MACHINES@@
+
+<h2>Next step</h2>
+<p>Try one hard pose, Natarajasana, as the guide for this repo's mannequin render: send the model's exact joints and depth picture instead of the stick figure read from a photo, and compare the two renders side by side. Google calls this a first release without trained corrections for bent joints; if a later one brings them, our softening can go.</p>
+
+<h2>What is measured and what is judged</h2>
+<p><b>Measured:</b> all errors in pixels, centimetres and percent, volumes, times, and the count of right names and facts. <b>Judged by eye:</b> the notes under each picture and the answers at the top. <b>Assumed:</b> a camera held level with a normal lens. For a photo taken from above, such as the sitting doll, the body is then tilted.</p>
+<p class="m">Model: GNM Body preview of 21 December 2026, commit 69a73d4, Apache 2.0. Code and tests: <a href="https://github.com/kaanchan/yogamann/issues/53">yogamann #53</a>, folder r&amp;d/53-gnm-body.</p>
+</main></body></html>

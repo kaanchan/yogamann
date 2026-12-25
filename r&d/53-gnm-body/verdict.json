@@ -1,0 +1,61 @@
+{
+ "_about": "Judged by looking at the pictures. Numbers belong in page.py, which reads them from the result files.",
+ "questions": [
+  {
+   "q": "For pictures of poses?",
+   "tone": "good",
+   "a": "Yes, when we set the pose",
+   "why": "Good bodies from any side, with small faults up close, easy and hard poses alike, and you can turn them in 3D. Good for teaching pictures and sheets of poses. Other builds work too, but were tried only standing and in Virabhadrasana 2. Tight folds (hip, crow wrist) still look thin up close. It has no clothes and no hair."
+  },
+  {
+   "q": "To guide this repo's mannequin renders?",
+   "tone": "mid",
+   "a": "Likely yes; not tried yet",
+   "why": "A posed body gives exact joints, depth and outline, where today's guide is a flat stick figure that is misread in hard poses. My guess: this is the best use. Set the pose by hand for this; a pose read from a photo is only safe from the photo's own side."
+  },
+  {
+   "q": "For the dancing Shiva?",
+   "tone": "mid",
+   "a": "As a guide for movement, not as the figure",
+   "why": "The open wish there is the glide from one pose to the next (navaratri-sadhana 210). Blending joint angles gives that with limbs that keep their length and a standing foot that stays put; see the short film below. But the model has two arms, no ornaments and no fire, so the painted look must come from elsewhere."
+  }
+ ],
+ "machines": "Both machines were busy with other work, so the times are rough. Use the MSI for batches: it needs nothing from the laptop. These pictures were made before the hands, toes and joints were improved.",
+ "pictures": {
+  "photo1": "Good from the camera, though the hands hang below the mat. From the side the legs cross and one hand stands far out: the photo does not show that depth, so the fit guessed.",
+  "photo2": "Very good. Arms, legs and head all sit right, and the squat is also believable from the side.",
+  "photo3": "Good from the camera, though the hands hang a little below the mat. It now faces the right way (before a rule for visible faces was added it faced away). From the side the trunk is folded too far, and the legs lie beside the arm instead of wrapping around it.",
+  "photo4": "The legs are close. The arms are wrong: the far elbow is hidden behind the head and the detector puts it on the chest. The trunk is too wide and straight instead of arched, and from the side it leans far back.",
+  "photo5": "Very good, also believable from the side.",
+  "wood1": "Good from the camera. From the side the body leans, which the picture cannot tell.",
+  "wood2": "The outline is very good. The picture is taken from above and our camera is assumed level, so the body seems to hang in the air instead of sitting.",
+  "draw": "Limbs sit on the drawing. The trunk bulges upward: a doll has a stiff trunk, the model bends its spine instead.",
+  "render1": "The raised arm is found only when the picture is turned for the detector. The arch is right; the knees should be straight, and from the side the body leans.",
+  "render4": "Good from the camera. From the side the trunk leans far back."
+ },
+ "poses": {
+  "Tadasana": "Clean.",
+  "Vrikshasana": "Good; the foot rests against the standing leg. The palms almost touch.",
+  "Trikonasana": "Very good.",
+  "Virabhadrasana 2": "Very good.",
+  "Utkatasana": "Good.",
+  "Adho Mukha Svanasana": "Good; hands lie flat, the heels come down.",
+  "Padmasana": "Reads as a lotus, thumb and first finger touch. The shins sink a little into the thighs.",
+  "Paschimottanasana": "Reads well, and the hands now hold the feet. Belly and thighs meet in a hard fold.",
+  "Bhujangasana": "Good.",
+  "Dhanurasana": "Good line; the hands hold the ankles.",
+  "Sarvangasana": "Good; the hands lie on the back. The body is turned a few degrees.",
+  "Shirshasana": "Good and nearly straight, fingers clasped behind the head.",
+  "Bakasana": "Good; the knees touch the arms. Sharp fold at the wrist. In exact profile the white of the eye shows as a small bright triangle.",
+  "Natarajasana": "Very good; the hand holds the ankle, though one fingertip goes through the skin.",
+  "Ananda Tandava (dancing Shiva, two arms)": "The pose is clear with two of the four arms."
+ },
+ "close": {
+  "Paschimottanasana": "The seat is rounder and the crease shorter. Belly and thigh still meet in a thin line, with no pressed flesh.",
+  "Padmasana": "The hand now makes its gesture. The shin still sinks into the thigh.",
+  "Dhanurasana": "The fingers now close around the ankle instead of sticking out, but they run into the skin.",
+  "Bakasana": "The palm lies flat now. The fold at the wrist stays sharp; here our correction does not help.",
+  "Vrikshasana": "The slit at the shoulder is nearly gone.",
+  "Virabhadrasana 2": "The corners are gone and the knee is smoother, but there is still no kneecap."
+ }
+}
