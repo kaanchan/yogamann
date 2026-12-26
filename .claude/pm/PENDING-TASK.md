@@ -1,5 +1,4 @@
-# PENDING TASK
-
-_(no active task)_
-
-**Next product work:** `src/pose_oks.py` (#16) reached main through PR #43. Next for #16: re-estimate keypoints from a generated image and score against the source pose with `oks()`; then #18 baseline set. Start at README.md ("Start here" line).
+# Resume: #54 (26 Dec 2026)
+Read D:/projects-data/yogamann/apmb-poses/HANDOVER.md first. Surya Namaskara is done (page and video there).
+Running on the MSI: `~/work/apmb-poses` chain.sh fit2 r2 (movements and stills of round 2; logs/anim-r2-*.log, logs/stills-r2.log).
+Next: collect.sh, `judge.py haiku`, judge_local.sh, spoil.py, readgain.py, clips, own look at 20 samples, page.py.

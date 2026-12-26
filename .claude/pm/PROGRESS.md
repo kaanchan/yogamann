@@ -303,3 +303,9 @@
 - Measured on the five existing sample renders: 0.56, 0.84, no figure found, 0.58, 0.42. Each scored render matches its own photo best.
 - Independent check found two damaged-file crashes; fixed with tests (bdae7e6). PR #52.
 - Resume: the parameter sweep in #16 is not started; it needs the GPU and a `.venv` (`uv sync`).
+
+## 2026-12-26 · #54 · Surya Namaskara as one movement (branch swarm/20261225-54, draft PR #55)
+- 12 steps of the first half round, 61 s, 1842 frames: `surya.py` (key poses, timing), `flow.py` (hands and feet pinned to places), `figure.py` (dressed figure), `player.html` + `web.py` (one local page), `video.py`, `measure.py`, `angles.py` (human limits).
+- After KA's word on physiology: joint limits, left and right alike, thumb laid flat, fingers bend at the knuckles, helper joints at shoulder, hip, knee, elbow, softer skin.
+- Independent anatomy check (Opus, three rounds): FAIL, PASS narrowly, PASS. 20 tests passed on the MSI.
+- The page holds book text and stays local: D:/projects-data/yogamann/apmb-poses/surya-namaskara.html.
