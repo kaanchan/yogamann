@@ -75,7 +75,7 @@ class Shoulder:
         return V + D
 
 
-def girth(X, g, r0, most=1.32):
+def girth(X, g, r0, most=1.45):
     """-> how far the points move. An arm keeps its thickness. Spreading a half turn over the upper arm wrings it like a cloth: it lost a third of its cross
     section with the arm overhead (parvatasana, druta utkatasana). g: place along the bone, r0: distance from the bone at rest."""
     at = np.linspace(0.12, 0.88, 9)

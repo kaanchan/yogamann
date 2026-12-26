@@ -562,7 +562,7 @@ def picture(s, goal, w=3.0):
     """The limbs run in the same directions as in the book's picture, seen from the same place, and the head is turned the same way."""
     A, L = torch.tensor(goal["axes"], dtype=T), 0
     at = {"s": "arm", "e": "elbow", "w": "hand", "h": "leg", "k": "knee", "a": "foot"}
-    spot = lambda S, x: s.c(f"{S}_toes") if x == "t" else s.c(f"{S}_middle_tip") if x == "f" else s.j(f"{S}_{at[x]}")  # noqa: E731
+    spot = lambda S, x: s.c(f"{S}_toes") if x == "t" else s.j(f"{S}_hand_middle_1") if x == "f" else s.j(f"{S}_{at[x]}")  # noqa: E731
     for S, x, y, u, v, seen in goal["limbs"]:
         d = spot(S, y) - spot(S, x)
         q = A[:2] @ d / d.norm().detach()  # a limb that points at the eye says little

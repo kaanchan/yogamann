@@ -263,10 +263,10 @@ def paschimottanasana():
 
 def trikonasana():
     def body(s):
-        L = flat_foot(s, "L", 0.42 if BOOK else 0.54, 0.0, yaw=35 if BOOK else 8, w=4) + flat_foot(s, "R", -0.42 if BOOK else -0.54, 0.0, yaw=-70 if BOOK else -86, w=4)  # 1 feet wide apart, 2 the right foot turned to the right
+        L = flat_foot(s, "L", 0.42 if BOOK else 0.54, 0.0, yaw=35 if BOOK else 8, w=4) + flat_foot(s, "R", -0.42 if BOOK else -0.54, 0.0, yaw=-82 if BOOK else -86, w=4)  # 1 feet wide apart, 2 the right foot turned to the right
         L = L + s.along(s.j("neck") - s.j("hips"), [-1.0, 0.12, 0.0], w=eye(5)) + s.at(s.j("hips"), [0.12, None, None], w=eye(3), tol=0.03) + s.along(s.g("spine_3")[:, 2], [0, 0.05, 1.0], w=15) + s.along(s.g("hips")[:, 2], [0, 0, 1.0], w=20)  # 4 to the right, never forward
-        L = L + straight(s, "L_knee_flex", *ELBOWS) + torch.relu((s.ang("R_knee_flex") - (32 if BOOK else 18)).abs() - 4) ** 2 * 25e-2 + s.ang("spine_flex") ** 2 * 1e-2  # 5
-        L = L + (s.j("R_knee")[2] - s.j("R_foot")[2] - (0.03 if BOOK else 0)).square() * (3000 if BOOK else 12000) + s.along(s.n("R_kneecap") * torch.tensor([1.0, 0, 1.0]), [-1.0, 0, 0.36 if BOOK else 0], w=8)  # 2, 5: the knee bends the way the foot points
+        L = L + straight(s, "L_knee_flex", *ELBOWS) + torch.relu((s.ang("R_knee_flex") - 18).abs() - 4) ** 2 * 25e-2 + s.ang("spine_flex") ** 2 * 1e-2  # 5
+        L = L + (s.j("R_knee")[2] - s.j("R_foot")[2]).square() * 12000 + s.along(s.n("R_kneecap") * torch.tensor([1.0, 0, 1.0]), [-1.0, 0, 0], w=8)  # 2, 5: the knee bends the way the foot points
         up = s.j("L_hand") - s.j("R_hand")
         L = L + s.along(up, [0, 1.0, 0], w=8) + limb(s, "L_arm", "L_hand", [0, 1.0, 0], w=4) + s.along(s.n("L_palmface"), [0, 0, 1.0], w=3) + s.along(hand(s, "L"), [0, 1.0, 0], w=2)  # 3, 6 the arms one line; 7 the left palm to the front
         return L + gaze(s, [0.0, 0.9, 0.42], w=3)  # 8 looks up at the left hand
@@ -337,14 +337,14 @@ def baka_dhyanasana():
         return L + gaze(s, [0, -0.25, 0.97], w=eye(3)) + s.along(s.j("neck") - s.j("hips"), [0, -0.14, 1.0], w=eye(14)) + even(s)  # 8; P: the trunk nearly level
 
     def guide(s, u):
-        return body(s) + both(lambda S, x: s.at(s.c(f"{S}_palmface"), [None, 0.01, None], w=4) + s.at(s.j(f"{S}_knee"), s.j(f"{S}_arm") * 0.55 + s.j(f"{S}_elbow") * 0.45 + torch.tensor([x * 0.09, 0.02, -0.02]), w=4) + s.at(s.j(f"{S}_foot"), [x * 0.04, None, None], w=1.5))
+        return body(s) + both(lambda S, x: s.at(s.c(f"{S}_palmface"), [None, 0.01, None], w=4) + s.at(s.j(f"{S}_knee"), s.j(f"{S}_arm") * (0.8 if BOOK else 0.55) + s.j(f"{S}_elbow") * (0.2 if BOOK else 0.45) + torch.tensor([x * 0.09, 0.02, -0.02]), w=4) + s.at(s.j(f"{S}_foot"), [x * 0.04, None, None], w=1.5))
 
     def cost(s, u):
         L = body(s) + both(lambda S, x: grounded_hand(s, S, 1.5))
         # 4, 6 the inside of the knees on the outside of the upper arms, near the armpits
-        return L + both(lambda S, x: s.touch(f"{S}_knee_in", [f"{S}_upperarm"], w=2.5, share=0.35) + s.at(s.c(f"{S}_knee_in"), s.j(f"{S}_arm") * 0.65 + s.j(f"{S}_elbow") * 0.35, w=2, tol=0.055))
+        return L + both(lambda S, x: s.touch(f"{S}_knee_in", [f"{S}_upperarm"], w=2.5, share=0.35) + s.at(s.c(f"{S}_knee_in"), s.j(f"{S}_arm") * (0.8 if BOOK else 0.65) + s.j(f"{S}_elbow") * (0.2 if BOOK else 0.35), w=2, tol=0.055))
 
-    return dict(angles=dict(root_pitch=92, spine_flex=35, neck_flex=-52, hip_flex=128, hip_abd=32, hip_rot=20, knee_flex=132, ankle_point=25, arm_flex=88, arm_abd=8, elbow_flex=28, wrist_flex=-80, wrist_pron=80, clav_fwd=15), hands="flat", steps=800, balance=True, cost=cost, guide=guide,
+    return dict(angles=dict(root_pitch=92, spine_flex=35, neck_flex=-52, hip_flex=128, hip_abd=32, hip_rot=20, knee_flex=132, ankle_point=25, arm_flex=88, arm_abd=8, elbow_flex=28, wrist_flex=-80, wrist_pron=80, clav_fwd=15), hands="flat", steps=800, balance=True, cost=cost, guide=guide, **(dict(starts=[dict(spine_flex=12, root_pitch=104, hip_flex=146, arm_flex=62, elbow_flex=45, neck_flex=-50)], limits=dict(hip_flex=(-38, 150)), stiff=dict(spine_flex=4, hip_flex=2)) if BOOK else {}),
                 contacts=[([f"{S}_{p}"], "floor") for S in "LR" for p in ("palmface", *(f"{f}_pad" for f in F4))] + [([f"{S}_knee_in"], [f"{S}_upperarm"]) for S in "LR"])  # fmt: skip
 
 
@@ -395,12 +395,15 @@ def natarajasana():
 
 def tandavasana():
     def body(s):
-        L = flat_foot(s, "R", -0.02, 0.0, yaw=-60 if BOOK else 0, w=1.5) + (s.ang("R_knee_flex") - (40 if BOOK else 24)) ** 2 * 4e-3 + upright(s, eye(6))  # 3 the right knee slightly bent
+        L = flat_foot(s, "R", -0.02, 0.0, yaw=-60 if BOOK else 0, w=1.5) + ((s.ang("R_knee_flex") - 34) ** 2 * 3e-2 if BOOK else (s.ang("R_knee_flex") - 24) ** 2 * 4e-3) + upright(s, eye(6))  # 3 the right knee slightly bent
         L = L + limb(s, "L_leg", "L_knee", [-0.62, 0.0, 0.78], w=6 if not BOOK else 2) + limb(s, "L_knee", "L_foot", [-0.40, -0.91, 0.10], w=eye(5)) + s.along(s.j("L_toe_base") - s.j("L_foot"), [-0.45, -0.75, 0.5], w=eye(2))  # 2 thigh level across the body
         L = L + limb(s, "L_arm", "L_hand", [-0.62, -0.05, 0.78], w=6 if not BOOK else 2) + s.along(s.n("L_palmface"), [0, -1.0, 0], w=4) + ((s.ang("L_elbow_flex") - 22) ** 2 * eye(1e-2) + s.along(hand(s, "L"), [-0.55, -0.62, 0.56], w=4))  # 4 the left arm in line with the thigh, palm down
         L = L + limb(s, "R_elbow", "R_hand", [0, 1.0, 0], w=6) + s.along(s.n("R_palmface"), [0, 0, 1.0], w=4) + s.along(hand(s, "R"), [0, 1.0, 0], w=3)  # 5 forearm vertical, palm to the front
         L = L + s.at(s.j("R_elbow"), s.j("L_hand") + torch.tensor([-0.03, 0.075, -0.085]), w=2, tol=0.015)  # 6 the elbow just behind the left wrist
-        return L + gaze(s, [0, 0, 1.0], w=4) + s.along(s.g("head")[:, 1], [0, 1.0, 0], w=4) + s.along(s.g("hips")[:, 2], [-0.2, 0, 1.0], w=eye(2))
+        if BOOK:  # 4 the arm over the thigh, seen from above
+            flat = torch.tensor([1.0, 0, 1.0])
+            L = L + s.along((s.j("L_hand") - s.j("L_arm")) * flat, ((s.j("L_knee") - s.j("L_leg")) * flat).detach(), w=20, cos=0.99)
+        return L + gaze(s, [0, 0, 1.0], w=30 if BOOK else 4) + s.along(s.g("head")[:, 1], [0, 1.0, 0], w=4) + s.along(s.g("hips")[:, 2], [-0.2, 0, 1.0], w=eye(2))
 
     def cost(s, u):
         return body(s) + mudra(s, "R")  # 7
