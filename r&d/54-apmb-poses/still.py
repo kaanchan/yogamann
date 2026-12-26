@@ -188,6 +188,7 @@ class Skin:
             sets[f"{S}_instep"] = (part == f"{S}_foot") & (N[:, 1] > 0.5)
             sets[f"{S}_bigtoe"] = on("toe_base") & (X[:, 2] > J[i[f"{side}_toe_base"]][2] + 0.03) & (np.abs(X[:, 0]) < abs(J[i[f"{side}_toe_base"]][0]) - 0.005)
             leg = part == f"{S}_thigh"
+            sets[f"{S}_leg_back"] = np.isin(part, [f"{S}_thigh", f"{S}_shin"]) & (N[:, 2] < -0.8)
             sets[f"{S}_thigh_in"] = leg & (-x * N[:, 0] > 0.6)
             sets[f"{S}_kneecap"] = (np.abs(X[:, 1] - J[i[f"{side}_knee"]][1]) < 0.05) & (N[:, 2] > 0.7) & np.isin(part, [f"{S}_thigh", f"{S}_shin"])
             sets[f"{S}_knee_in"] = (np.abs(X[:, 1] - J[i[f"{side}_knee"]][1]) < 0.06) & (-x * N[:, 0] > 0.6) & np.isin(part, [f"{S}_thigh", f"{S}_shin"])
@@ -341,6 +342,9 @@ class State:
     def n(self, *n):
         x = self.N[torch.cat([self.sk.sets[k] for k in n])].mean(0)
         return x / x.norm()
+
+    def com(self):
+        return self.sk.weight(self.G, self.P)
 
     def ang(self, n):
         return self.a[AT[n]]
@@ -513,7 +517,7 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None):
             com = sk.weight(s.G, s.P)
             if k % 20 == 0 or pull is None:
                 pull = within(s.V.detach().numpy(), com.detach().numpy())
-            loss = loss + (com[[0, 2]] - pull).square().sum() * 1500
+            loss = loss + (com[[0, 2]] - pull).square().sum() * 8000
         loss.backward()
         a.grad[nb:] *= hand_lr
         opt.step()
@@ -539,6 +543,7 @@ def settle(sk, pose, X, N):
     firm = np.array([0.15 if p[2:] in (*FINGERS, "thumb", "palm") or p == "head" else 0.35 if p[2:] == "foot" else 1.0 for p in sk.part])
     sk.pressed = {}
     sofar = np.zeros_like(X)
+    fold = np.array([p[2:] in ("thigh", "shin") for p in sk.part])  # a closed knee squeezes calf and thigh flat
     for turn in range(6):
         N = normals(V.numpy().astype(float), F)
         Nt = torch.tensor(N, dtype=T)
@@ -560,7 +565,7 @@ def settle(sk, pose, X, N):
             D = np.where(n[:, None] > 0, D, A @ D)
         sofar += D
         size = np.linalg.norm(sofar, axis=1, keepdims=True)
-        sofar *= np.minimum(1, 0.012 / np.maximum(size, 1e-9))
+        sofar *= np.minimum(1, np.where(fold[:, None], 0.02, 0.012) / np.maximum(size, 1e-9))
         V = torch.tensor(X + sofar, dtype=T)
     V = V.numpy().astype(float)
     y = V[:, 1]
@@ -607,6 +612,8 @@ def report(sk, pose, a, X, N, P, G):
 
 
 def run(sk, name, pose, out):
+    if name.endswith("_free"):  # as the text and the picture ask, without any correction of the weight
+        pose = dict(pose, balance=False, free=True)
     t0 = time.time()
     a0 = torch.zeros(len(ALL))
     a0[: len(NAMES)] = names_to_vec(pose["angles"])
@@ -624,7 +631,7 @@ def run(sk, name, pose, out):
     for n, (l_, h_) in pose.get("limits", {}).items():
         for q in ([n] if n in AT else [f"L_{n}", f"R_{n}"]):
             lo[AT[q]], hi[AT[q]] = l_, h_
-    sc = torch.cat([SCALE, torch.full((len(HAND),), 0.7 / 22)])
+    sc = torch.cat([SCALE, torch.tensor([(1.6 if n.endswith("spread") else 0.7) / 22 for n in HAND])])
     sc = torch.cat([sc[: len(NAMES) - 3], torch.full((3,), 0.6 / 22), sc[len(NAMES):]])
     for n, w in pose.get("stiff", {}).items():
         for q in ([n] if n in AT else [f"L_{n}", f"R_{n}"]):
@@ -639,7 +646,7 @@ def run(sk, name, pose, out):
         root = torch.tensor([0.0, -float(V[:, 1].min()), 0.0])
     n = pose.get("steps", 500)
     if "guide" in pose:  # first the limbs to their places, without touching
-        a, root = solve(sk, pose, a, root, 300, 2.0, hand_lr=0.2, cost=pose["guide"])
+        a, root = solve(sk, pose, a, root, pose.get("guide_steps", 300), 2.0, hand_lr=0.2, cost=pose["guide"])
     for turn, (st, lr) in enumerate(((n, 1.4), (n // 2, 0.6), (n // 2, 0.3))):
         a, root = solve(sk, pose, a, root, st, lr, log=0)
         X, N, R, t, G, P = sk.bake(a, root)
@@ -674,4 +681,5 @@ if __name__ == "__main__":
     f = skin.fig
     np.savez_compressed(out / "_mesh.npz", F=f["F"], M=f["M"], V=f["V"], eyes=f["eyes"], names=np.array(skin.r.names), J0=skin.J0.numpy())
     for nm in sys.argv[1:] or asanas.POSES:
-        run(skin, nm, asanas.POSES[nm](), out)
+        asanas.FREE = nm.endswith("_free")
+        run(skin, nm, asanas.POSES[nm.removesuffix("_free")](), out)

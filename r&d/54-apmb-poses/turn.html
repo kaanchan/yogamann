@@ -75,7 +75,7 @@ function size(){const d=Math.min(devicePixelRatio||1,2),w=Math.max(2,Math.round(
 /* ---- camera ---- */
 const FOV=24*Math.PI/180,cam={yaw:30,pitch:8,dist:5,at:[0,.8,0]},goal={...cam,at:[0,.8,0]};let moving=0;
 const axes=()=>{const y=cam.yaw*Math.PI/180,p=cam.pitch*Math.PI/180;return{r:[Math.cos(y),0,-Math.sin(y)],u:[-Math.sin(y)*Math.sin(p),Math.cos(p),-Math.cos(y)*Math.sin(p)],b:[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]}};
-const UP=q.has("bare")?0:.05;
+const UP=q.has("bare")?0:.09;
 function view(){const{r,u,b}=axes(),e=cam.at.map((v,i)=>v+b[i]*cam.dist),n=Math.max(.02,cam.dist*.05),f=30,t=1/Math.tan(FOV/2),a=S.w/S.h,d=x=>-(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),A=t/a,C=(f+n)/(n-f),Z=2*f*n/(n-f);
  return{e,r,u,b,PV:new Float32Array([A*r[0],t*u[0]-UP*b[0],C*b[0],-b[0],A*r[1],t*u[1]-UP*b[1],C*b[1],-b[1],A*r[2],t*u[2]-UP*b[2],C*b[2],-b[2],A*d(r),t*d(u)-UP*d(b),C*d(b)+Z,-d(b)]),VZ:[-b[0],-b[1],-b[2],-d(b)],unit:S.h/2*t/cam.dist}}
 function inv(m){const o=new Float32Array(16),a=Array.from(m),A=[...Array(4)].map((_,r)=>[0,1,2,3].map(c=>a[c*4+r]).concat([0,1,2,3].map(c=>+(c==r))));for(let i=0;i<4;i++){let p=i;for(let r=i;r<4;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];const d=A[i][i];A[i]=A[i].map(v=>v/d);for(let r=0;r<4;r++)if(r!=i){const g=A[r][i];A[r]=A[r].map((v,k)=>v-g*A[i][k])}}for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=A[r][4+c];return o}
@@ -91,7 +91,7 @@ function frame(){if(!cv.clientWidth||!cv.clientHeight||!cur){moving=0;return}
  let rest=0;for(const k of["yaw","pitch","dist"]){const d=goal[k]-cam[k];cam[k]+=d*.22;rest+=Math.abs(d)}for(let i=0;i<3;i++){const d=goal.at[i]-cam.at[i];cam.at[i]+=d*.22;rest+=Math.abs(d)}
  draw();if(rest>.002)requestAnimationFrame(frame);else{moving=0;document.body.dataset.ready=cur.key}}
 const go=()=>{delete document.body.dataset.ready;if(!moving&&cur){moving=1;requestAnimationFrame(frame)}};
-const fit=r=>r*1.04/Math.sin(FOV/2)/Math.min(1,cv.clientWidth/Math.max(1,cv.clientHeight));
+const fit=r=>r*(q.has("bare")?1.04:1.17)/Math.sin(FOV/2)/Math.min(1,cv.clientWidth/Math.max(1,cv.clientHeight));
 function turnTo(yaw,pitch,dist,at,jump){goal.yaw=cam.yaw+((yaw-cam.yaw)%360+540)%360-180;goal.pitch=pitch;goal.dist=dist;goal.at=at.slice();if(jump){Object.assign(cam,goal);cam.at=at.slice()}go()}
 const VIEWS={"As in the book":null,Front:[0,6],Side:[90,6],Back:[180,6],Top:[0,88]},PARTS={Face:"face","Left hand":"left hand","Right hand":"right hand","Left foot":"left foot","Right foot":"right foot"};
 function look(n,jump){if(!cur)return;if(PARTS[n]){const v=cur.views[PARTS[n]];return turnTo(v.yaw,v.pitch,fit(v.r),v.at,jump)}const v=VIEWS[n];if(v)return turnTo(cur.face+v[0],v[1],fit(cur.radius),cur.center,jump);turnTo(cur.yaw,cur.pitch,fit(cur.radius),cur.center,jump)}
