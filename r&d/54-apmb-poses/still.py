@@ -2,6 +2,7 @@
 
     still.py NAME ...        solves poses of asanas.py -> still/NAME.npz (dressed points) and still/NAME.json (measures)
     still.py NAME_book ...   the same with the book's picture as a further goal (hub r&d/1595: likeness.py goal -> goal.json, private)
+    still.py NAME_skin ...   a pose that is solved already, only its finished skin anew (after a change of shoulder.py or settle)
 
 The solver sees the skin itself, part against part (palm, every finger, foot, thigh, trunk ...), so a hand can close round
 an ankle and a sole can rest on a thigh without sinking in. After each round the finished skin (softened joints, clothes)
@@ -611,7 +612,7 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None, exact
             com = sk.weight(s.G, s.P)
             if k % 20 == 0 or pull is None:
                 pull = within(s.V.detach().numpy(), com.detach().numpy())
-            loss = loss + (com[[0, 2]] - pull).square().sum() * 8000
+            loss = loss + (com[[0, 2]] - pull).square().sum() * (24000 if pose.get("goal") else 8000)  # the picture may not tip the body over
         loss.backward()
         a.grad[nb:] *= hand_lr
         opt.step()
@@ -688,8 +689,9 @@ def report(sk, pose, a, X, N, P, G):
 def run(sk, name, pose, out):
     if name.endswith("_free"):  # as the text and the picture ask, without any correction of the weight
         pose = dict(pose, balance=False, free=True)
-    if name.endswith("_book"):
-        pose = dict(pose, goal=json.loads(Path("goal.json").read_text())[name.removesuffix("_book")])
+    ready = name.endswith("_skin") and np.load(out / f"{name.removesuffix('_skin')}.npz")  # solved already: only the finished skin anew
+    if name.removesuffix("_skin").endswith("_book"):
+        pose = dict(pose, goal=json.loads(Path("goal.json").read_text())[name.removesuffix("_skin").removesuffix("_book")])
     t0 = time.time()
     a0 = torch.zeros(len(ALL))
     a0[: len(NAMES)] = names_to_vec(pose["angles"])
@@ -721,7 +723,7 @@ def run(sk, name, pose, out):
         _, _, V, _ = sk.pose(a, root)
         root = torch.tensor([pose.get("start_x", 0.0), -float(V[:, 1].min()), 0.0])
     n = pose.get("steps", 500)
-    if "guide" in pose:  # first the limbs to their places, without touching
+    if "guide" in pose and not ready:  # first the limbs to their places, without touching
         best = None
         for start in pose.get("starts", [{}]):  # an arm or a leg can turn the wrong way round and stay there: try several, keep the best
             b = a.clone()
@@ -738,7 +740,10 @@ def run(sk, name, pose, out):
             for q in ([n_] if n_ in AT else [f"L_{n_}", f"R_{n_}"]):
                 pose["a0"][AT[q]] = v
     for turn, (st, lr) in enumerate(((n, 1.4), (n // 2, 0.6), (n // 3, 0.3))):
-        a, root = solve(sk, pose, a, root, st, lr, log=0, exact=turn == 2)
+        if ready:
+            a, root = torch.tensor(ready["a"]), torch.tensor(ready["root"])
+        else:
+            a, root = solve(sk, pose, a, root, st, lr, log=0, exact=turn == 2)
         X, N, R, t, G, P = sk.bake(a, root)
         if turn < 2:
             sk.set_rest(*sk.back(X, N, R, t))
@@ -774,5 +779,5 @@ if __name__ == "__main__":
     np.savez_compressed(out / "_mesh.npz", F=f["F"], M=f["M"], V=f["V"], eyes=f["eyes"], names=np.array(skin.r.names), J0=skin.J0.numpy())
     np.savez_compressed(out / "_sets.npz", part=skin.part.astype(str), outer=skin.outer, **{f"set_{k}": v for k, v in skin.full_sets.items()})
     for nm in sys.argv[1:] or asanas.POSES:
-        asanas.FREE, asanas.BOOK = nm.endswith("_free"), nm.endswith("_book")
-        run(skin, nm, asanas.POSES[nm.removesuffix("_free").removesuffix("_book")](), out)
+        asanas.FREE, asanas.BOOK = nm.endswith("_free"), "_book" in nm
+        run(skin, nm, asanas.POSES[nm.removesuffix("_skin").removesuffix("_free").removesuffix("_book")](), out)

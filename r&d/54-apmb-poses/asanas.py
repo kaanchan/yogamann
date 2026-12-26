@@ -265,11 +265,11 @@ def trikonasana():
     def body(s):
         L = flat_foot(s, "L", 0.42 if BOOK else 0.54, 0.0, yaw=35 if BOOK else 8, w=4) + flat_foot(s, "R", -0.42 if BOOK else -0.54, 0.0, yaw=-70 if BOOK else -86, w=4)  # 1 feet wide apart, 2 the right foot turned to the right
         L = L + s.along(s.j("neck") - s.j("hips"), [-1.0, 0.12, 0.0], w=eye(5)) + s.at(s.j("hips"), [0.12, None, None], w=eye(3), tol=0.03) + s.along(s.g("spine_3")[:, 2], [0, 0.05, 1.0], w=15) + s.along(s.g("hips")[:, 2], [0, 0, 1.0], w=20)  # 4 to the right, never forward
-        L = L + straight(s, "L_knee_flex", *ELBOWS) + torch.relu((s.ang("R_knee_flex") - 18).abs() - 4) ** 2 * 25e-2 + s.ang("spine_flex") ** 2 * 1e-2  # 5
+        L = L + straight(s, "L_knee_flex", *ELBOWS) + torch.relu((s.ang("R_knee_flex") - (32 if BOOK else 18)).abs() - 4) ** 2 * 25e-2 + s.ang("spine_flex") ** 2 * 1e-2  # 5
         L = L + (s.j("R_knee")[2] - s.j("R_foot")[2] - (0.03 if BOOK else 0)).square() * (3000 if BOOK else 12000) + s.along(s.n("R_kneecap") * torch.tensor([1.0, 0, 1.0]), [-1.0, 0, 0.36 if BOOK else 0], w=8)  # 2, 5: the knee bends the way the foot points
         up = s.j("L_hand") - s.j("R_hand")
         L = L + s.along(up, [0, 1.0, 0], w=8) + limb(s, "L_arm", "L_hand", [0, 1.0, 0], w=4) + s.along(s.n("L_palmface"), [0, 0, 1.0], w=3) + s.along(hand(s, "L"), [0, 1.0, 0], w=2)  # 3, 6 the arms one line; 7 the left palm to the front
-        return L + gaze(s, [0.0, 0.9, 0.42], w=eye(3))  # 8 looks up at the left hand
+        return L + gaze(s, [0.0, 0.9, 0.42], w=3)  # 8 looks up at the left hand
 
     def guide(s, u):
         return body(s) + s.at(s.c("R_middle_pad"), s.c("R_instep") + torch.tensor([0, 0.01, 0.0]), w=3) + limb(s, "R_arm", "R_hand", [0, -1.0, 0], w=2)
@@ -333,7 +333,7 @@ def baka_dhyanasana():
     def body(s):
         L = both(lambda S, x: s.at(s.j(f"{S}_hand_middle_1"), [x * 0.17, None, 0.05], w=2) + s.along(hand(s, S) * torch.tensor([1.0, 0, 1.0]), [0, 0, 1.0], w=3) + s.along(s.n(f"{S}_palmface"), [0, -1.0, 0], w=3))  # 2 hands flat, fingers to the front
         L = L + s.at(s.j("L_foot") - s.j("R_foot"), [0.075, 0.0, 0.0], w=2) + both(lambda S, x: limb(s, f"{S}_knee", f"{S}_foot", [-x * 0.40, -0.10, -0.90], w=eye(8)) + torch.relu(0.26 - s.c(f"{S}_toes")[1]) * 60 + torch.relu(0.40 - s.j(f"{S}_knee")[1]) * 40) + torch.relu(0.54 - s.j("hips")[1]) * eye(40)  # 5 feet off the floor, 7 together
-        L = L + both(lambda S, x: (s.ang(f"{S}_elbow_flex") - 28) ** 2 * 3e-3)  # 3 the elbows slightly bent
+        L = L + both(lambda S, x: (s.ang(f"{S}_elbow_flex") - (45 if BOOK else 28)) ** 2 * 3e-3)  # 3 the elbows slightly bent
         return L + gaze(s, [0, -0.25, 0.97], w=eye(3)) + s.along(s.j("neck") - s.j("hips"), [0, -0.14, 1.0], w=eye(14)) + even(s)  # 8; P: the trunk nearly level
 
     def guide(s, u):

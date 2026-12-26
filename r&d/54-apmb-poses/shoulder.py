@@ -27,7 +27,9 @@ class Shoulder:
             w += [W, W]
         A = coo_matrix((np.concatenate(w), (np.concatenate(i), np.concatenate(j))), shape=(n, n)).tocsr()
         L = (diags(np.asarray(A.sum(1)).ravel()) - A).tocsr()
-        self.side = []
+        self.side, self.arms = [], []
+        self.near = (A > 0).astype(float).tocsr()
+        self.near = (diags(1 / np.maximum(1, np.asarray(self.near.sum(1)).ravel())) @ self.near).tocsr()
         for s in ("left", "right"):
             o, e = J0[at[f"{s}_arm"]], J0[at[f"{s}_elbow"]]
             d = (e - o) / np.linalg.norm(e - o)
@@ -43,6 +45,10 @@ class Shoulder:
             B = (S @ S).tocsr()  # smooth turns, also at the edge
             C = A[q][:, q].tocoo()
             keep = C.row < m
+            q2 = (rest - o) - along[:, None] * d
+            g = along / np.linalg.norm(e - o)
+            arm = np.flatnonzero((g > -0.1) & (g < 0.95) & (np.linalg.norm(q2, axis=1) < 0.08) & (rest[:, 0] * x > 0.115))
+            self.arms.append((arm, g[arm], np.linalg.norm(q2[arm], axis=1)))
             self.side.append(dict(f=f, q=q, m=m, turn=splu(B[:m, :m].tocsc()), Bk=B[:m, m:], pos=splu(S[:m, :m].tocsc()), Sk=S[:m, m:], C=(C.row[keep], C.col[keep], C.data[keep]), E=rest[q[C.row[keep]]] - rest[q[C.col[keep]]]))
 
     def __call__(self, V, R):
@@ -61,4 +67,32 @@ class Shoulder:
             b = np.zeros((m, 3))
             np.add.at(b, i, g)
             V[s["f"]] = s["pos"].solve(b - s["Sk"] @ V[q[m:]])
-        return V
+        D = np.zeros_like(V)
+        for arm, g, r0 in self.arms:
+            D[arm] = girth(V[arm], g, r0)
+        for _ in range(25):  # runs out softly into the chest, no edge
+            D = 0.4 * D + 0.6 * (self.near @ D)
+        return V + D
+
+
+def girth(X, g, r0, most=1.32):
+    """-> how far the points move. An arm keeps its thickness. Spreading a half turn over the upper arm wrings it like a cloth: it lost a third of its cross
+    section with the arm overhead (parvatasana, druta utkatasana). g: place along the bone, r0: distance from the bone at rest."""
+    at = np.linspace(0.12, 0.88, 9)
+    mid, wide = [], []
+    for c in at:
+        w = np.exp(-(((g - c) / 0.06) ** 2))
+        m = (X * w[:, None]).sum(0) / w.sum()
+        mid.append(m)
+        wide.append(w)
+    fit = np.polynomial.polynomial.polyfit(at, np.array(mid), 3)  # the middle line of the arm as it is now
+    line = np.polynomial.polynomial.polyval(np.clip(g, 0.12, 0.88), fit).T
+    way = np.polynomial.polynomial.polyval(np.clip(g, 0.12, 0.88), np.polynomial.polynomial.polyder(fit)).T
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    out = X - line
+    out -= (out * way).sum(1)[:, None] * way
+    r = np.linalg.norm(out, axis=1)
+    k = [np.sqrt((w * r0**2).sum() / (w * r**2).sum()) for w in wide]
+    k = np.interp(g, at, np.clip(k, 1, most))
+    u = np.clip(np.minimum((g + 0.05) / 0.25, (0.95 - g) / 0.25), 0, 1)  # nothing at the joints themselves
+    return out * ((k - 1) * u * u * (3 - 2 * u))[:, None]
