@@ -1,0 +1,534 @@
+{
+ "about": "angles: [to the figure's left, up] in degrees, eye against head; q: the same as a quaternion x y z w against the parent joint (contract of mooladhara r&d/1581); shapes: weights of the shifts in figure.npz",
+ "limits": {
+  "nasal": 38.0,
+  "out": 38.0,
+  "up": 30.0,
+  "down": 42.0
+ },
+ "poses": {
+  "tadasana": {
+   "lids": "open",
+   "basis": "text",
+   "sentence": 6,
+   "eyes_deg": {
+    "left_eye": [
+     -0.4,
+     -0.6
+    ],
+    "right_eye": [
+     -0.4,
+     -0.6
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     0.0051,
+     -0.00358,
+     2e-05,
+     0.99998
+    ],
+    "right_eye": [
+     0.0051,
+     -0.00358,
+     2e-05,
+     0.99998
+    ]
+   },
+   "shapes": {
+    "open_down": 0.02,
+    "open_ahead": 0.98
+   },
+   "mouth": "neutral"
+  },
+  "eka-pada-pranamasana": {
+   "lids": "open",
+   "basis": "text",
+   "sentence": 2,
+   "eyes_deg": {
+    "left_eye": [
+     0.2,
+     0.1
+    ],
+    "right_eye": [
+     0.2,
+     0.1
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.00077,
+     0.00144,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.00077,
+     0.00144,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "open_ahead": 1
+   },
+   "mouth": "neutral"
+  },
+  "dhanurasana": {
+   "lids": "open",
+   "basis": "suggested",
+   "sentence": null,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "open_ahead": 1
+   },
+   "mouth": "neutral"
+  },
+  "bhujangasana": {
+   "lids": "open",
+   "basis": "suggested",
+   "sentence": null,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "open_ahead": 1
+   },
+   "mouth": "neutral"
+  },
+  "trikonasana": {
+   "lids": "open",
+   "basis": "text",
+   "sentence": 8,
+   "eyes_deg": {
+    "left_eye": [
+     25.6,
+     -11.3
+    ],
+    "right_eye": [
+     30.1,
+     -10.8
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     0.09581,
+     0.22082,
+     -0.0218,
+     0.97035
+    ],
+    "right_eye": [
+     0.09117,
+     0.25831,
+     -0.02449,
+     0.96144
+    ]
+   },
+   "shapes": {
+    "open_down": 0.39,
+    "open_left": 0.53,
+    "open_ahead": 0.08
+   },
+   "mouth": "neutral"
+  },
+  "paschimottanasana": {
+   "lids": "closed",
+   "basis": "suggested",
+   "sentence": null,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "closed": 1.0
+   },
+   "mouth": "neutral"
+  },
+  "sarvangasana": {
+   "lids": "closed",
+   "basis": "text",
+   "sentence": 14,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "closed": 1.0
+   },
+   "mouth": "neutral"
+  },
+  "sirsasana": {
+   "lids": "closed",
+   "basis": "text",
+   "sentence": 23,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "closed": 1.0
+   },
+   "mouth": "neutral"
+  },
+  "baka-dhyanasana": {
+   "lids": "open",
+   "basis": "text",
+   "sentence": 8,
+   "eyes_deg": {
+    "left_eye": [
+     -32.3,
+     -31.2
+    ],
+    "right_eye": [
+     32.5,
+     -31.1
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     0.25823,
+     -0.26797,
+     0.0748,
+     0.92516
+    ],
+    "right_eye": [
+     0.25761,
+     0.26991,
+     -0.07519,
+     0.92473
+    ]
+   },
+   "shapes": {
+    "open_nose": 1.0
+   },
+   "mouth": "neutral"
+  },
+  "bakasana": {
+   "lids": "open",
+   "basis": "suggested",
+   "sentence": null,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "open_ahead": 1
+   },
+   "mouth": "neutral"
+  },
+  "natarajasana": {
+   "lids": "open",
+   "basis": "text",
+   "sentence": 7,
+   "eyes_deg": {
+    "left_eye": [
+     12.3,
+     -11.7
+    ],
+    "right_eye": [
+     19.5,
+     -11.3
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     0.10166,
+     0.10619,
+     -0.01091,
+     0.98908
+    ],
+    "right_eye": [
+     0.09725,
+     0.16885,
+     -0.01674,
+     0.98069
+    ]
+   },
+   "shapes": {
+    "open_down": 0.41,
+    "open_left": 0.29,
+    "open_ahead": 0.3
+   },
+   "mouth": "neutral"
+  },
+  "tandavasana": {
+   "lids": "open",
+   "basis": "text",
+   "sentence": 7,
+   "eyes_deg": {
+    "left_eye": [
+     0.5,
+     0.0
+    ],
+    "right_eye": [
+     0.5,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.00019,
+     0.00448,
+     0.0,
+     0.99999
+    ],
+    "right_eye": [
+     -0.00019,
+     0.00448,
+     0.0,
+     0.99999
+    ]
+   },
+   "shapes": {
+    "open_ahead": 1
+   },
+   "mouth": "neutral"
+  },
+  "parvatasana": {
+   "lids": "open",
+   "basis": "suggested",
+   "sentence": null,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "open_ahead": 1
+   },
+   "mouth": "neutral"
+  },
+  "druta-utkatasana": {
+   "lids": "open",
+   "basis": "suggested",
+   "sentence": null,
+   "eyes_deg": {
+    "left_eye": [
+     0.0,
+     0.0
+    ],
+    "right_eye": [
+     0.0,
+     0.0
+    ]
+   },
+   "off_target_deg": {
+    "left_eye": 0.0,
+    "right_eye": 0.0
+   },
+   "q": {
+    "left_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right_eye": [
+     -0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "shapes": {
+    "open_ahead": 1
+   },
+   "mouth": "neutral"
+  }
+ }
+}

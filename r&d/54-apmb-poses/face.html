@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Eyes and face of the figure</title>
+<style>
+:root{--ground:#F4EFE6;--ink:#17424F;--soft:#5d7072;--line:#d9d0c1;--accent:#F2A21B}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100dvh;background:var(--ground);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{position:relative;min-width:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+aside{overflow:auto;padding:18px 30px 24px 12px}h1{font-size:21px;margin:0 0 4px;line-height:1.25}h2{font-size:16px;margin:18px 0 7px;font-weight:600}p{margin:0 0 8px}.note{font-size:14.5px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:7px}.b{border:1.5px solid var(--line);border-radius:20px;padding:6px 13px;cursor:pointer;background:var(--ground)}.b:hover{border-color:var(--ink)}.b[aria-pressed=true]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.b:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--accent);outline-offset:1px}input[type=range]{width:100%;accent-color:var(--ink);height:28px}.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+@media(max-width:860px){body{display:block;height:auto}main{height:56dvh}aside{padding:12px 34px 40px 18px}}
+body.bare{display:block}body.bare aside{display:none}body.bare main{height:100dvh}
+</style></head><body>
+<main><canvas id="c" tabindex="0" aria-label="The face; drag to turn"></canvas></main>
+<aside><h1>Eyes and face of the figure</h1><p>Try how the figure looks with open eyes, and tell me which settings are right for the poses.</p>
+<h2>Where the eyes look</h2><div class="row" id="gaze"></div>
+<h2 id="ll">Eyelids</h2><input type="range" id="lid" min="0" max="100" value="0" aria-labelledby="ll"><div class="ends"><span>open</span><span>closed</span></div><div class="row" id="lids"></div>
+<h2>Mouth</h2><div class="row" id="mouth"></div>
+<h2>View</h2><div class="row" id="views"></div>
+<p class="note" id="said" style="margin-top:14px"></p><p class="note">Drag to turn, wheel or two fingers to come nearer.</p></aside>
+<script src="face.js?/*STAMP*/"></script>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search),A=window.FACE,cv=$("c"),gl=cv.getContext("webgl2",{antialias:true,preserveDrawingBuffer:true});if(q.has("bare"))document.body.classList.add("bare");
+const bin=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+const X0=Float32Array.from(bin(A.X,Int16Array),v=>v/A.k),n=X0.length/3,F=bin(A.F,Uint16Array),K=bin(A.K,Uint8Array),M=bin(A.M,Int8Array),SH={};for(const k in A.S)SH[k]={i:bin(A.S[k].i,Uint16Array),d:bin(A.S[k].d,Int16Array)};
+const V=new Float32Array(X0),N=new Float32Array(n*3);
+const st={gaze:"ahead",lid:0,mouth:"neutral"},cur={g:{ahead:1},lid:0,m:{},ang:A.gaze.ahead.L.concat(A.gaze.ahead.R)};
+const add=(k,w)=>{const s=SH[k];if(!s||Math.abs(w)<1e-4)return;for(let j=0;j<s.i.length;j++){const a=s.i[j]*3;V[a]+=s.d[j*3]*.01*w;V[a+1]+=s.d[j*3+1]*.01*w;V[a+2]+=s.d[j*3+2]*.01*w}};
+const rot=(yaw,pit)=>{const y=yaw*Math.PI/180,p=-pit*Math.PI/180,c=Math.cos(y),s=Math.sin(y),C=Math.cos(p),S=Math.sin(p);return[c,s*S,s*C,0,C,-S,-s,c*S,c*C]};
+let R=[rot(0,0),rot(0,0)];
+function shape(){V.set(X0);const l=cur.lid,h=.58;let o,m,c;if(l<h){o=1-l/h;m=l/h;c=0}else{o=0;c=(l-h)/(1-h);m=1-c}
+ for(const g in cur.g){add("open_"+g,o*cur.g[g]);add("half_"+g,m*cur.g[g])}add("closed",c);for(const k in cur.m)add(k,cur.m[k]);
+ R=[rot(cur.ang[0],cur.ang[1]),rot(cur.ang[2],cur.ang[3])];
+ for(let i=0;i<n;i++){const e=K[i];if(e==1||e==2){const C=A.eye[e-1],r=R[e-1],x=V[i*3]-C[0],y=V[i*3+1]-C[1],z=V[i*3+2]-C[2];V[i*3]=C[0]+r[0]*x+r[1]*y+r[2]*z;V[i*3+1]=C[1]+r[3]*x+r[4]*y+r[5]*z;V[i*3+2]=C[2]+r[6]*x+r[7]*y+r[8]*z}}
+ N.fill(0);for(let t=0;t<F.length;t+=3){const a=F[t]*3,b=F[t+1]*3,d=F[t+2]*3,ux=V[b]-V[a],uy=V[b+1]-V[a+1],uz=V[b+2]-V[a+2],vx=V[d]-V[a],vy=V[d+1]-V[a+1],vz=V[d+2]-V[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const k of[a,b,d]){N[k]+=x;N[k+1]+=y;N[k+2]+=z}}}
+const prog=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);return p};
+const P=prog(`#version 300 es
+precision highp float;layout(location=0)in vec3 V;layout(location=1)in vec3 N;layout(location=2)in vec3 Q;layout(location=3)in float K;layout(location=4)in vec4 M;uniform mat4 PV;out vec3 v,n,r;out float k;out vec4 m;void main(){v=V;n=N;r=Q;k=K;m=M;gl_Position=PV*vec4(V,1.);}`,
+`#version 300 es
+precision highp float;in vec3 v,n,r;in float k;in vec4 m;uniform vec3 L,cam,e0,e1,a0,a1;uniform float lipz;out vec4 o;
+vec3 c(int h){return pow(vec3(h>>16&255,h>>8&255,h&255)/255.,vec3(2.2));}float in_(float d){float w=fwidth(d)+1e-5;return clamp(d/w+.5,0.,1.);}
+void main(){vec3 nn=normalize(n),w=normalize(cam-v);float d=dot(nn,L),lit=.72+.30*smoothstep(-.8,.9,d);vec3 col;int K=int(k+.5);
+ if(K==1||K==2){vec3 e=K==1?e0:e1,a=K==1?a0:a1,q=normalize(v-e);float t=degrees(acos(clamp(dot(q,a),-1.,1.))),f=fwidth(t)+.01;
+  vec3 iris=mix(c(0x5b3820),c(0x2b180d),smoothstep(16.,22.,t));iris*=.85+.3*smoothstep(.2,-.6,dot(q-a*dot(q,a),L));col=mix(c(0xEDE6DC),c(0xd9c3b4),smoothstep(38.,75.,t));col=mix(iris,col,smoothstep(21.2-f,22.4+f,t));col=mix(c(0x0c0806),col,smoothstep(9.4-f,10.2+f,t));
+  lit=mix(lit,1.,.35)*(1.-.28*smoothstep(1.,9.,(v.y-e.y)));col*=lit;vec3 h=normalize(normalize(L+vec3(0.,.25,.1))+w);col+=vec3(.85)*pow(max(dot(normalize(mix(q,a,.25)),h),0.),420.);}
+ else{vec3 sk=mix(c(0xA8724E),c(0x8f5240),.55*clamp(m.z,0.,1.));col=sk;if(K==3)col=c(0xEFE7D8);if(K==4)col=c(0xA4574D);if(K==5)col=c(0xB0625A);if(K==6)col=c(0x5a2420);
+  if(K==0){float x=abs(r.x)-abs(e0.x),b=abs(r.y-(e0.y+19.5-x*x*.010-x*.10));if(r.z>e0.z-25.)col=mix(col,c(0x1c1512),.92*smoothstep(3.0,1.7,b+max(0.,x)*.07)*smoothstep(21.,17.,abs(x)));col=mix(col,c(0x22140e),.9*smoothstep(.30,.62,m.w));col=mix(col,c(0xCBD5CC),in_(m.x));col=mix(col,c(0x1b1b1c),in_(m.y));}
+  float deep=(K>=3)?smoothstep(4.,-34.,v.z-lipz):0.;col*=lit*(1.-.72*deep);if(K==5||K==3){vec3 h=normalize(L+w);col+=vec3(.10)*pow(max(dot(nn,h),0.),40.)*(1.-deep);}}
+ o=vec4(pow(col,vec3(1./2.2)),1.);}`);
+const U={};for(const u of["PV","L","cam","e0","e1","a0","a1","lipz"])U[u]=gl.getUniformLocation(P,u);
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);const at=(d,l,s,t,nm)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,t,nm,0,0);return b};
+const bv=at(V,0,3,gl.FLOAT,false),bn=at(N,1,3,gl.FLOAT,false);at(X0,2,3,gl.FLOAT,false);at(K,3,1,gl.UNSIGNED_BYTE,false);at(M,4,4,gl.BYTE,true);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,F,gl.STATIC_DRAW);
+const FOV=22*Math.PI/180,HOME=A.home,cam={yaw:0,pitch:0,zoom:1,at:HOME.slice()},goal={yaw:0,pitch:0,zoom:1,at:HOME.slice()};let moving=0,dirty=1;
+const axes=()=>{const y=cam.yaw*Math.PI/180,p=cam.pitch*Math.PI/180;return{r:[Math.cos(y),0,-Math.sin(y)],u:[-Math.sin(y)*Math.sin(p),Math.cos(p),-Math.cos(y)*Math.sin(p)],b:[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]}};
+const dist=()=>132/Math.tan(FOV/2)/cam.zoom/Math.min(1,cv.clientWidth/Math.max(1,cv.clientHeight)*1.25);
+function view(){const{r,u,b}=axes(),D=dist(),e=cam.at.map((v,i)=>v+b[i]*D),t=1/Math.tan(FOV/2),a=cv.width/cv.height,N=Math.max(5,D-400),Z=D+600,C=(Z+N)/(N-Z),W=2*Z*N/(N-Z),d=x=>-(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]);return{e,r,u,b,PV:new Float32Array([t/a*r[0],t*u[0],C*b[0],-b[0],t/a*r[1],t*u[1],C*b[1],-b[1],t/a*r[2],t*u[2],C*b[2],-b[2],t/a*d(r),t*d(u),C*d(b)+W,-d(b)])}}
+function draw(){const s=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*s),h=Math.round(cv.clientHeight*s);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+ if(dirty){shape();gl.bindBuffer(gl.ARRAY_BUFFER,bv);gl.bufferSubData(gl.ARRAY_BUFFER,0,V);gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferSubData(gl.ARRAY_BUFFER,0,N);dirty=0}
+ const C=view(),{r,u,b}=C;gl.viewport(0,0,w,h);gl.clearColor(.957,.937,.902,1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(P);gl.bindVertexArray(vao);gl.uniformMatrix4fv(U.PV,false,C.PV);const l=[0,1,2].map(i=>-.55*r[i]+.60*u[i]+.58*b[i]);gl.uniform3fv(U.L,l);gl.uniform3fv(U.cam,C.e);gl.uniform3fv(U.e0,A.eye[0]);gl.uniform3fv(U.e1,A.eye[1]);gl.uniform3fv(U.a0,[R[0][2],R[0][5],R[0][8]]);gl.uniform3fv(U.a1,[R[1][2],R[1][5],R[1][8]]);gl.uniform1f(U.lipz,A.lipz);gl.drawElements(gl.TRIANGLES,F.length,gl.UNSIGNED_SHORT,0)}
+function near(o,k,t){const d=t-(o[k]||0);if(Math.abs(d)<1e-4){if(o[k]!==t){o[k]=t;return 1e-4}return 0}o[k]=(o[k]||0)+d*.24;return Math.abs(d)}
+function frame(){let m=0,c=0;for(const g in A.gaze)c+=near(cur.g,g,g===st.gaze?1:0);c+=near(cur,"lid",st.lid);for(const k of["smile","open_mouth","tongue"])c+=near(cur.m,k,k===st.mouth?1:0);const a=A.gaze[st.gaze];a.L.concat(a.R).forEach((v,i)=>c+=near(cur.ang,i,v));if(c)dirty=1;
+ for(const k of["yaw","pitch","zoom"])m+=near(cam,k,goal[k]);for(let i=0;i<3;i++)m+=near(cam.at,i,goal.at[i]);draw();if(m+c>0)requestAnimationFrame(frame);else{moving=0;document.body.dataset.ready="yes"}}
+const go=()=>{delete document.body.dataset.ready;if(!moving&&gl){moving=1;requestAnimationFrame(frame)}};
+const B={},groups={gaze:{ahead:"Ahead",nose:"Tip of the nose",brow:"Between the eyebrows",up:"Up to the hands",down:"Down",left:"To its left",right:"To its right"},lids:{0:"Open",58:"Half closed",100:"Closed"},mouth:{neutral:"Neutral",smile:"Soft smile",open_mouth:"Open mouth",tongue:"Tongue out"},views:{front:"Front",half:"From the side a little",side:"Side",eyes:"Eyes near"}};
+const VIEW={front:[0,0,1,HOME],half:[38,4,1,HOME],side:[90,0,1,HOME],eyes:[0,0,2.9,[0,A.eye[0][1],A.eye[0][2]]]};
+function press(g,k){if(g==="gaze")st.gaze=k;if(g==="lids")st.lid=k/100;if(g==="mouth")st.mouth=k;if(g==="views"){const v=VIEW[k];Object.assign(goal,{yaw:v[0],pitch:v[1],zoom:v[2],at:v[3].slice()})}mark();go()}
+function mark(){for(const id in B){const[g,k]=id.split("|");B[id].setAttribute("aria-pressed",g==="gaze"?st.gaze===k:g==="mouth"?st.mouth===k:g==="lids"?Math.abs(st.lid-k/100)<.005:false)}$("lid").value=st.lid*100;const m=A.gaze[st.gaze];$("said").textContent=st.lid>.98?"The lids are closed.":m.say}
+function build(){for(const g in groups)for(const k in groups[g]){const b=document.createElement("div");b.className="b";b.textContent=groups[g][k];const f=()=>press(g,g==="lids"?+k:k);if(window.Feedback&&Feedback.pressable)Feedback.pressable(b,f);else{b.tabIndex=0;b.setAttribute("role","button");b.onclick=f}if(g!=="views")B[g+"|"+k]=b;b.dataset.fbId=g+"-"+k;$(g).append(b)}mark()}
+$("lid").addEventListener("input",e=>{st.lid=e.target.value/100;mark();go()});
+{const p=new Map();let was=0;cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);p.set(e.pointerId,[e.clientX,e.clientY]);was=0});cv.addEventListener("pointermove",e=>{const a=p.get(e.pointerId);if(!a)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];p.set(e.pointerId,[e.clientX,e.clientY]);if(p.size===1){goal.yaw-=dx*.4;goal.pitch=Math.max(-85,Math.min(85,goal.pitch+dy*.35))}else{const[x,y]=[...p.values()],d=Math.hypot(x[0]-y[0],x[1]-y[1]);if(was)goal.zoom=Math.max(.6,Math.min(6,goal.zoom*d/was));was=d}go()});for(const t of["pointerup","pointercancel"])cv.addEventListener(t,e=>{p.delete(e.pointerId);was=0});
+cv.addEventListener("wheel",e=>{e.preventDefault();goal.zoom=Math.max(.6,Math.min(6,goal.zoom*Math.exp(-e.deltaY*.0012)));go()},{passive:false});cv.addEventListener("keydown",e=>{const k={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(k){goal.yaw+=k[0];goal.pitch+=k[1];go();e.preventDefault()}})}
+const r2=v=>Math.round(v*100)/100;
+window.feedbackView={get(xp,yp){const o={pose:"face",gaze:st.gaze,lid:r2(st.lid),mouth:st.mouth,yaw:r2(((goal.yaw%360)+360)%360),pitch:r2(goal.pitch),zoom:r2(goal.zoom),at:goal.at.map(r2)};if(xp==null||yp==null)return o;
+ const C=view(),t=Math.tan(FOV/2),a=cv.width/cv.height,x=(xp/50-1)*t*a,y=(1-yp/50)*t,d=[0,1,2].map(i=>C.r[i]*x+C.u[i]*y-C.b[i]);let best=1e9,w=-1;for(let i=0;i<F.length;i+=3){const p=F[i]*3,b=F[i+1]*3,g=F[i+2]*3,e1=[V[b]-V[p],V[b+1]-V[p+1],V[b+2]-V[p+2]],e2=[V[g]-V[p],V[g+1]-V[p+1],V[g+2]-V[p+2]],h=[d[1]*e2[2]-d[2]*e2[1],d[2]*e2[0]-d[0]*e2[2],d[0]*e2[1]-d[1]*e2[0]],k=e1[0]*h[0]+e1[1]*h[1]+e1[2]*h[2];if(Math.abs(k)<1e-12)continue;const s=[C.e[0]-V[p],C.e[1]-V[p+1],C.e[2]-V[p+2]],u=(s[0]*h[0]+s[1]*h[1]+s[2]*h[2])/k;if(u<0||u>1)continue;const c=[s[1]*e1[2]-s[2]*e1[1],s[2]*e1[0]-s[0]*e1[2],s[0]*e1[1]-s[1]*e1[0]],v=(d[0]*c[0]+d[1]*c[1]+d[2]*c[2])/k;if(v<0||u+v>1)continue;const l=(e2[0]*c[0]+e2[1]*c[1]+e2[2]*c[2])/k;if(l>0&&l<best){best=l;w=F[i]}}
+ o.hit=w<0?null:{joint:["face","left eye","right eye","teeth","gums","tongue","mouth"][K[w]],point:C.e.map((v,i)=>r2(v+d[i]*best))};return o},
+ set(v){if(!v)return false;if(A.gaze[v.gaze])st.gaze=v.gaze;st.lid=Math.max(0,Math.min(1,+v.lid||0));if(groups.mouth[v.mouth])st.mouth=v.mouth;goal.yaw=cam.yaw+((+v.yaw-cam.yaw)%360+540)%360-180;goal.pitch=+v.pitch||0;goal.zoom=+v.zoom||1;goal.at=(v.at||HOME).map(Number);mark();go();return true}};
+new ResizeObserver(()=>go()).observe(cv);addEventListener("load",()=>{build();go()});
+addEventListener("feedback:question",e=>{const g={"q-brow":["brow",0],"q-half":["ahead",.58],"q-tongue":["ahead",0,"tongue"]}[e.detail.id];if(g){st.gaze=g[0];st.lid=g[1];st.mouth=g[2]||"neutral";mark();go()}});
+</script></body></html>
