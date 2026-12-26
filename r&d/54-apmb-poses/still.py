@@ -196,6 +196,7 @@ class Skin:
             sets[f"{S}_forearm_side"] = (part == f"{S}_forearm") & (N @ (self.Z[i[f"{side}_elbow"]].double().numpy().T @ [0, 0, -1.0]) > 0.6)
         tr = part == "trunk"
         sets["seat"] = tr & (N[:, 1] < -0.5) & (X[:, 1] < J[i["hips"]][1])
+        sets["perineum"] = tr & (np.abs(X[:, 0]) < 0.025) & (X[:, 1] < X[tr & skin & (np.abs(X[:, 0]) < 0.02)][:, 1].min() + 0.012)
         sets["belly"] = tr & (N[:, 2] > 0.7) & (X[:, 1] < J[i["spine_2"]][1]) & (X[:, 1] > J[i["hips"]][1])
         sets["pubis"] = tr & (N[:, 2] > 0.5) & (X[:, 1] < J[i["hips"]][1] + 0.02) & (np.abs(X[:, 0]) < 0.05)
         sets["ribs_back"] = tr & (N[:, 2] < -0.6) & (X[:, 1] > J[i["spine_2"]][1] - 0.06) & (X[:, 1] < J[i["spine_3"]][1] + 0.08)
@@ -407,9 +408,9 @@ class State:
         fd = self.j(f"{S}_hand_middle_1") - self.j(f"{S}_hand")
         fd = fd / fd.norm()
         L = ((c - mid) @ ax).square() * 800 + (fd @ ax).square() * 3
-        L = L + self.touch(f"{S}_palmface", parts, w=firm, share=0.7) + sum(self.touch([f"{S}_{f}_low"], parts, w=0.8, share=0.85) for f in FINGERS) + self.touch(f"{S}_thumb_pad", parts, w=1.0, share=0.8)
+        L = L + self.touch(f"{S}_palmface", parts, w=firm, share=0.7) + sum(self.touch([f"{S}_{f}_low"], parts, w=0.8, share=0.85) for f in FINGERS) + self.touch(f"{S}_thumb_pad", parts, w=2.5, share=0.8)
         rad = lambda v: (lambda q: q / (q.norm() + 1e-6))((v - mid) - ((v - mid) @ ax) * ax)  # noqa: E731
-        for v, d, q in ((c, palm, 3.0), (self.c(f"{S}_middle_pad", f"{S}_ring_pad"), pads, 1.5), (self.c(f"{S}_thumb_pad"), thumb, 1.5)):
+        for v, d, q in ((c, palm, 6.0), (self.c(f"{S}_middle_pad", f"{S}_ring_pad"), pads, 3.0), (self.c(f"{S}_thumb_pad"), thumb, 6.0)):
             e = fr[:, 0] * (x * d[0]) + fr[:, 2] * d[1]
             L = L + torch.relu(0.93 - rad(v) @ (e / e.norm()).detach()) * q
         L = L + torch.relu(((self.c(f"{S}_thumb_pad") - mid) @ ax).abs() - 0.04) * 40
@@ -490,6 +491,19 @@ def within(V, com, want=0.018):
     return torch.tensor(q + w * min(1.0, want / max(np.linalg.norm(w), 1e-6)), dtype=T)
 
 
+_NAT = []
+
+
+def natural(a):
+    """how far the fingers are from bending like a hand: the end joint follows the middle one, neighbours bend alike"""
+    if not _NAT:
+        at = lambda q: torch.tensor([AT[n] for n in q])  # noqa: E731
+        _NAT.extend([at([f"{S}_{f}_2" for S in "LR" for f in FINGERS]), at([f"{S}_{f}_3" for S in "LR" for f in FINGERS])])
+        _NAT.extend([at([f"{S}_{f}_{k}" for S in "LR" for f in FINGERS[:3] for k in "123"]), at([f"{S}_{g}_{k}" for S in "LR" for g in FINGERS[1:] for k in "123"])])
+    b, c, p, q = _NAT
+    return ((a[c] - 0.6 * a[b]) / 10).square().sum() * 0.03 + ((a[p] - a[q]) / 14).square().sum() * 0.02
+
+
 def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None):
     lo, hi = pose["lo"], pose["hi"]
     a0, sc = pose["a0"], pose["scale"]
@@ -506,7 +520,7 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None):
         if k % 10 == 0:
             near = [q for q in reach(sk, s.V.detach()) if not pose.get("apart") or not (q[0][:2] == "L_" and q[1][:2] == "R_" and {q[0][2:], q[1][2:]} <= HANDPARTS)]
         u = k / steps
-        loss = ((a - a0) * sc).square().sum() * 0.02 + (cost or pose["cost"])(s, u)
+        loss = ((a - a0) * sc).square().sum() * 0.02 + natural(a) + (cost or pose["cost"])(s, u)
         hard = 0.0 if cost else 1.0 if "guide" in pose else 0.15 + 0.85 * min(1, u / 0.4)  # at first parts may pass each other
         for _p, _q, i, j, ok in near:
             for d in inside(s.V, s.N, i, j, ok):
@@ -646,7 +660,7 @@ def run(sk, name, pose, out):
         root = torch.tensor([0.0, -float(V[:, 1].min()), 0.0])
     n = pose.get("steps", 500)
     if "guide" in pose:  # first the limbs to their places, without touching
-        a, root = solve(sk, pose, a, root, pose.get("guide_steps", 300), 2.0, hand_lr=0.2, cost=pose["guide"])
+        a, root = solve(sk, pose, a, root, pose.get("guide_steps", 300), 2.0, hand_lr=0.5, cost=pose["guide"])
     for turn, (st, lr) in enumerate(((n, 1.4), (n // 2, 0.6), (n // 2, 0.3))):
         a, root = solve(sk, pose, a, root, st, lr, log=0)
         X, N, R, t, G, P = sk.bake(a, root)
@@ -680,6 +694,7 @@ if __name__ == "__main__":
     out.mkdir(exist_ok=True)
     f = skin.fig
     np.savez_compressed(out / "_mesh.npz", F=f["F"], M=f["M"], V=f["V"], eyes=f["eyes"], names=np.array(skin.r.names), J0=skin.J0.numpy())
+    np.savez_compressed(out / "_sets.npz", part=skin.part.astype(str), outer=skin.outer, **{f"set_{k}": v for k, v in skin.full_sets.items()})
     for nm in sys.argv[1:] or asanas.POSES:
         asanas.FREE = nm.endswith("_free")
         run(skin, nm, asanas.POSES[nm.removesuffix("_free")](), out)

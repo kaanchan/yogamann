@@ -24,7 +24,8 @@ def main(what, *a):
         v = np.einsum("s,sk,sj->kj", m, b._cw, b._cp) - w[:, None] * b.J
         np.savez(a[0], w=w, v=v, names=np.array(b.names))
         return
-    src, out = Path(a[0]), {}
+    src = Path(a[0])
+    out = json.loads((src / "_balance.json").read_text()) if (src / "_balance.json").exists() else {}
     mine = [str(n) for n in np.load(src / "_mesh.npz")["names"]]
     q = [mine.index(n) for n in b.names]
     for n in a[1:] or sorted(p.stem for p in src.glob("*.npz") if p.stem[0] != "_"):

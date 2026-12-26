@@ -65,12 +65,21 @@ def main(src, out, *only):
     (out / "apmb/mesh.js").write_text("ASANA.mesh(" + json.dumps(mesh) + ")")
     book = {p["order"]: p for p in json.loads((DATA / "practices.json").read_text(encoding="utf8"))}
     names, poses = [str(n) for n in m["names"]], []
-    for key, g in PAGE.items():
-        if not (src / f"{key}.npz").exists() or (only and key not in only):
-            continue
+    weight = json.loads((src / "_balance.json").read_text()) if (src / "_balance.json").exists() else {}
+
+    def figure(key):
         d = np.load(src / f"{key}.npz")
         o = dict(V=b64(i16(d["V"])), N=b64(np.concatenate([q8(d["N"]), np.zeros((len(M), 1), np.int8)], 1)), P=d["P"].round(3).tolist(), views=close_ups(d, names, m["F"]))
         (out / f"apmb/{key}.js").write_text(f"ASANA.pose({json.dumps(key)},{json.dumps(o)})")
+
+    for key, g in PAGE.items():
+        if not (src / f"{key}.npz").exists() or (only and key not in only):
+            continue
+        figure(key)
+        free = f"{key}_free"
+        other = (src / f"{free}.npz").exists() and weight.get(free, 9) < 0
+        if other:
+            figure(free)
         p = book[g["order"]]
         head, _, eng = p["sub"].partition(" (")
         lines = p[g.get("field", "how")]
@@ -87,7 +96,7 @@ def main(src, out, *only):
             img = f"{key}.png"
             im.thumbnail((620, 620))
             im.save(out / "apmb" / img, optimize=True)
-        poses.append(dict(key=key, name=head, eng=eng.rstrip(")"), page=g["page"], yaw=g["yaw"], pitch=g.get("pitch", 8), face=g.get("face", 0), shade=g.get("shade", 1), text=text, seen=g.get("seen", []), img=img))
+        poses.append(dict(key=key, name=head, eng=eng.rstrip(")"), page=g["page"], yaw=g["yaw"], pitch=g.get("pitch", 8), face=g.get("face", 0), shade=g.get("shade", 1), mat=g.get("mat", "z"), text=text, seen=g.get("seen", []), img=img, cm=weight.get(key), free=weight.get(free) if other else None))
     from asanas import ALIAS
 
     data = dict(poses=poses, alias=ALIAS, joints=names, eye=[float(v) for v in m["eyes"][0]], stamp=str(int(time.time())))
