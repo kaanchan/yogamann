@@ -83,7 +83,7 @@ def tadasana():
             L = L + s.along(s.n(f"{S}_palmface"), [0, 1.0, 0], w=20, cos=0.94) + s.ang(f"{S}_elbow_flex") ** 2 * 1.5e-3 + s.ang(f"{S}_knee_flex") ** 2 * 3e-3
         return L + even(s, 4, but=("thumb", "index", "middle", "ring", "pinky"))
 
-    return dict(angles=dict(arm_flex=172, arm_abd=8, clav_up=34, wrist_pron=20, wrist_flex=-88, ankle_point=28, toe_flex=-30, spine_flex=-3, neck_flex=-4), hands="lace", steps=700,
+    return dict(angles=dict(arm_flex=168, arm_abd=20, arm_rot=-60, clav_up=34, wrist_pron=75, wrist_flex=-88, ankle_point=28, toe_flex=-30, spine_flex=-3, neck_flex=-4), hands="lace", steps=700,
                 limits=dict(wrist_flex=(-96, 80), clav_up=(-8, 42)), balance=True, cost=cost, guide=guide,
                 contacts=[([f"{S}_toes"], "floor") for S in "LR"] + [([f"{S}_{f}_low"], [f"{'R' if S == 'L' else 'L'}_{g}" for g in (*F4, "palm")]) for S in "LR" for f in F4])  # fmt: skip
 
@@ -115,25 +115,25 @@ def lace(s, at, w=1.0, k=0.95, back=0.8):
 
 def eka_pada_pranamasana():
     def body(s):
-        L = flat_foot(s, "L", 0.03, w=1.5)  # 1
+        L = flat_foot(s, "L", -0.055, w=1.5)  # 1
         L = L + s.along(s.j("neck") - s.j("hips"), [0, 1.0, 0], w=10) + s.along(s.g("head")[:, 2], [0, 0, 1.0], w=4) + s.along(s.g("head")[:, 1], [0, 1.0, 0], w=4)  # 1 upright, 2
         L = L + s.ang("root_yaw") ** 2 * 3e-2 + (s.j("L_leg")[1] - s.j("R_leg")[1]).square() * 6000 + s.along(s.g("spine_3")[:, 2], [0, 0, 1.0], w=10) * 1.0 + s.ang("L_knee_flex") ** 2 * 6e-3 + (s.j("L_arm")[1] - s.j("R_arm")[1]).square() * 600
-        L = L + s.along(s.j("R_knee") - s.j("R_leg"), [-0.88, -0.46, 0.08], w=14)  # 4 the knee out to the side
+        L = L + s.along(s.j("R_knee") - s.j("R_leg"), [-0.88, -0.42, 0.20], w=14)  # 4 the knee out to the side
         return L + s.along(s.j("R_toe_base") - s.j("R_foot"), [0.08, -1.0, 0.0], w=10) + s.along(s.n("R_midsole"), [1.0, 0, 0], w=3)
 
     def guide(s, u):
         c = s.j("spine_3")
-        return body(s) + prayer_guide(s, c[1] - 0.02, c[2] + 0.19) + s.at(s.j("R_foot"), [-0.05, s.j("L_leg")[1] - 0.20, s.j("L_leg")[2]], w=8)
+        return body(s) + prayer_guide(s, c[1] + 0.05, c[2] + 0.19) + s.at(s.j("R_foot"), [s.j("L_leg")[0] - 0.125, s.j("L_leg")[1] - 0.18, s.j("L_leg")[2] + 0.02], w=14)
 
     def cost(s, u):
         # 3 the right sole on the inside of the left thigh; 4 the heel near the perineum
         L = body(s) + s.touch(["R_midsole", "R_heel"], ["L_thigh"], w=5, share=0.75) + s.touch("R_ball", ["L_thigh", "L_shin"], w=1.2, share=0.5)
-        L = L + s.at(s.c("R_heel"), s.c("perineum"), w=4, tol=0.06) + s.at(s.c("R_midsole"), [None, None, (s.j("L_leg")[2] * 0.6 + s.j("L_knee")[2] * 0.4) + 0.01], w=2)
+        L = L + s.at(s.c("R_heel"), s.c("perineum"), w=14, tol=0.055) + s.at(s.c("R_midsole"), [None, None, (s.j("L_leg")[2] * 0.6 + s.j("L_knee")[2] * 0.4) + 0.01], w=2)
         c = s.j("spine_3")  # 5 hands in prayer position in front of the chest
-        return L + prayer(s, c[1] - 0.02, c[2] + 0.18) + both(lambda S, x: s.at(s.j(f"{S}_elbow"), [x * 0.27, None, None], w=0.5)) + even(s, 0.3, but=("hip", "knee", "ankle", "toe"))
+        return L + prayer(s, c[1] + 0.05, c[2] + 0.18) + both(lambda S, x: s.at(s.j(f"{S}_elbow"), [x * 0.27, None, None], w=0.5)) + even(s, 0.3, but=("hip", "knee", "ankle", "toe"))
 
-    return dict(angles=dict(R_hip_flex=8, R_hip_abd=62, R_hip_rot=50, R_knee_flex=148, R_ankle_point=25, R_ankle_inv=20, arm_flex=46, arm_abd=26, arm_rot=-62, elbow_flex=102, wrist_flex=-72, wrist_pron=50), hands="straight", steps=700,
-                limits=dict(R_hip_rot=(-35, 70), R_ankle_inv=(-15, 40), R_hip_abd=(-20, 65), R_knee_rot=(-15, 20), knee_flex=(-3, 153)), stiff=STRAIGHT, apart=True, balance=True, cost=cost, guide=guide,  # a leg turned out this far is the practised hip of this pose
+    return dict(angles=dict(R_hip_flex=25, R_hip_abd=62, R_hip_rot=78, R_knee_flex=153, R_ankle_point=25, R_ankle_inv=20, arm_flex=46, arm_abd=26, arm_rot=-62, elbow_flex=102, wrist_flex=-72, wrist_pron=50), hands="straight", steps=700,
+                limits=dict(wrist_flex=(-96, 80), R_hip_rot=(-35, 88), R_ankle_inv=(-25, 40), R_hip_abd=(-20, 68), R_knee_rot=(-15, 20), knee_flex=(-3, 157)), starts=[{}, dict(R_hip_flex=60, R_hip_abd=50, R_hip_rot=60), dict(R_hip_flex=5, R_hip_abd=66, R_hip_rot=30)], stiff=STRAIGHT, apart=True, balance=True, cost=cost, guide=guide,  # a leg turned out this far is the practised hip of this pose
                 contacts=[(["R_midsole", "R_heel"], ["L_thigh"]), (["L_palmface"], ["R_palm"]), (["L_heel", "L_ball"], "floor")] + [([f"L_{f}_low"], [f"R_{f}"]) for f in F4])  # fmt: skip
 
 
@@ -158,7 +158,7 @@ def dhanurasana():
         return body(s) + both(lambda S, x: s.grasp(S, f"{S}_ankle", low=0.065, w=1.5, palm=(0.60, -0.80), pads=(0.35, 1.0), thumb=(-1.0, 0.0)))  # 3; KA: the thumb round the inside of the ankle, the fingers round the outside
 
     return dict(angles=dict(root_pitch=84, spine_flex=-58, neck_flex=-56, hip_flex=-34, hip_abd=10, knee_flex=84, ankle_point=32, arm_flex=-66, arm_abd=14, clav_fwd=-16), hands="grip", steps=700, stiff=dict(ankle_point=3),
-                limits=dict(arm_flex=(-80, 180), clav_fwd=(-25, 25), elbow_flex=(0, 12)), sink=0.012, balance=True, cost=cost, guide=guide,  # the legs pull the arms back: past the active 50 degrees
+                starts=[dict(arm_rot=q, wrist_pron=p) for q in (-55, 0, 60) for p in (-70, 0, 70)], guide_steps=200, limits=dict(arm_flex=(-80, 180), clav_fwd=(-25, 25), elbow_flex=(0, 25)), sink=0.012, balance=True, cost=cost, guide=guide,  # the legs pull the arms back: past the active 50 degrees
                 contacts=[(["belly"], "floor")] + [([f"{S}_{p}"], [f"{S}_shin", f"{S}_foot"]) for S in "LR" for p in ("palmface", *(f"{f}_low" for f in F4), "thumb_pad")])  # fmt: skip
 
 
@@ -261,9 +261,9 @@ def paschimottanasana():
 
 def trikonasana():
     def body(s):
-        L = flat_foot(s, "L", 0.50, 0.0, yaw=8, w=4) + flat_foot(s, "R", -0.46, 0.0, yaw=-88, w=4)  # 1 feet wide apart, 2 the right foot turned to the right
-        L = L + s.along(s.j("neck") - s.j("hips"), [-1.0, 0.16, 0.0], w=8) + s.along(s.g("spine_3")[:, 2], [0, 0.05, 1.0], w=4) + s.along(s.g("hips")[:, 2], [0, 0, 1.0], w=4)  # 4 to the right, never forward
-        L = L + straight(s, "L_knee_flex", *ELBOWS) + (s.ang("R_knee_flex") - 14) ** 2 * 6e-3  # 5
+        L = flat_foot(s, "L", 0.50, 0.0, yaw=8, w=4) + flat_foot(s, "R", -0.46, 0.0, yaw=-86, w=4)  # 1 feet wide apart, 2 the right foot turned to the right
+        L = L + s.along(s.j("neck") - s.j("hips"), [-1.0, 0.16, 0.0], w=20) + s.along(s.g("spine_3")[:, 2], [0, 0.05, 1.0], w=15) + s.along(s.g("hips")[:, 2], [0, 0, 1.0], w=20)  # 4 to the right, never forward
+        L = L + straight(s, "L_knee_flex", *ELBOWS) + (s.ang("R_knee_flex") - 15) ** 2 * 4e-2 + s.ang("spine_flex") ** 2 * 1e-2  # 5
         L = L + (s.j("R_knee")[2] - s.j("R_foot")[2]).square() * 4000 + s.along(s.n("R_kneecap") * torch.tensor([1.0, 0, 1.0]), [-1.0, 0, 0], w=8)  # 2, 5: the knee bends the way the foot points
         up = s.j("L_hand") - s.j("R_hand")
         L = L + s.along(up, [0, 1.0, 0], w=8) + limb(s, "L_arm", "L_hand", [0, 1.0, 0], w=4) + s.along(s.n("L_palmface"), [0, 0, 1.0], w=3) + s.along(hand(s, "L"), [0, 1.0, 0], w=2)  # 3, 6 the arms one line; 7 the left palm to the front
@@ -275,15 +275,16 @@ def trikonasana():
     def cost(s, u):
         return body(s) + s.touch(["R_palmface"], ["R_foot"], w=1.0, share=0.4) + sum(s.touch(f"R_{f}_pad", ["R_foot"], w=1.0, share=0.7) for f in F4) + s.at(s.c("R_middle_low"), s.c("R_instep"), w=1.0, tol=0.03)  # 6 the right hand on the right foot
 
-    return dict(angles=dict(root_roll=38, spine_side=-30, neck_twist=50, L_hip_abd=18, R_hip_abd=60, R_hip_rot=70, R_knee_flex=14, arm_abd=90, wrist_pron=0), hands="straight", steps=700, balance=True, cost=cost, guide=guide,
-                limits=dict(R_hip_abd=(-20, 72), R_hip_rot=(-35, 85), neck_twist=(-80, 80), spine_side=(-38, 38), L_hip_abd=(-35, 45)), stiff={k: v for k, v in STRAIGHT.items() if k[0] == "L"},
+    return dict(angles=dict(root_roll=50, spine_side=-20, neck_twist=50, L_hip_abd=-15, R_hip_abd=72, R_hip_rot=70, R_knee_flex=14, arm_abd=90, wrist_pron=0), hands="straight", steps=700, balance=True, cost=cost, guide=guide,
+                starts=[{}, dict(R_hip_rot=40), dict(root_roll=65, L_hip_abd=-30)],
+                limits=dict(R_hip_abd=(-20, 85), R_hip_rot=(-35, 88), neck_twist=(-80, 80), spine_side=(-38, 38), L_hip_abd=(-35, 45)), stiff={k: v for k, v in STRAIGHT.items() if k[0] == "L"},
                 contacts=[(["R_palmface"], ["R_foot"])] + [([f"R_{f}_pad"], ["R_foot"]) for f in F4] + [([f"{S}_heel", f"{S}_ball"], "floor") for S in "LR"])  # fmt: skip
 
 
 def padmasana():
     def body(s):
         L = s.floor("seat", w=8, share=0.3) + upright(s, 10) + gaze(s, [0, -0.03, 1.0], w=4) + s.along(s.g("head")[:, 1], [0, 1.0, 0], w=4)  # 6
-        L = L + both(lambda S, x: s.at(s.j(f"{S}_knee"), [x * 0.27, 0.068, 0.36], w=2) + (s.j(f"{S}_arm")[1] - s.j("neck")[1] + 0.03).square() * 300)  # 5 knees down, 8 shoulders low
+        L = L + both(lambda S, x: s.at(s.j(f"{S}_knee"), [x * 0.29, 0.068, 0.33], w=4) + (s.j(f"{S}_arm")[1] - s.j("neck")[1] + 0.03).square() * 300)  # 5 knees down, 8 shoulders low
         return L + s.ang("root_yaw") ** 2 * 2e-2 + s.ang("root_roll") ** 2 * 2e-2
 
     def guide(s, u):
@@ -300,7 +301,7 @@ def padmasana():
         return L + even(s, 0.4, but=("hip", "knee", "ankle", "toe"))
 
     return dict(angles=dict(root_pitch=0, hip_flex=82, hip_abd=44, hip_rot=98, knee_flex=142, ankle_point=35, ankle_inv=15, spine_flex=2, arm_flex=26, arm_abd=18, elbow_flex=35, wrist_pron=60), hands="chin", steps=900, guide_steps=450, sink=0.018, balance=True, cost=cost, guide=guide,
-                limits=dict(hip_rot=(-35, 118), hip_abd=(-20, 62), knee_flex=(-3, 157), knee_rot=(-25, 25), ankle_inv=(-15, 45), ankle_point=(-32, 58)),  # the lotus needs hips opened further than an ordinary person's
+                limits=dict(hip_rot=(-35, 118), hip_abd=(-20, 62), knee_flex=(-3, 157), knee_rot=(-25, 25), ankle_inv=(-15, 45), ankle_point=(-32, 58), toe_flex=(-6, 6)),  # the lotus needs hips opened further than an ordinary person's
                 contacts=[(["L_instep"], ["R_thigh"]), (["R_instep"], ["L_thigh", "L_shin"]), (["seat"], "floor")] + [([f"{S}_palmface"], [f"{S}_thigh", f"{S}_shin"]) for S in "LR"] + [([f"{S}_index_pad"], [f"{S}_thumb"]) for S in "LR"])  # fmt: skip
 
 
@@ -412,8 +413,8 @@ def parvatasana():
         L = L + straight(s, *KNEES, *ELBOWS, w=2) + s.along(s.j("hips") - s.j("neck"), [0, 0.80, -0.60], w=4)  # 2 back and legs two sides of a triangle, 3 straight
         return L + s.along(s.g("head")[:, 1], [0, -0.85, 0.5], w=2) + even(s)  # 2 the head between the arms
 
-    return dict(angles=dict(root_pitch=128, hip_flex=92, neck_flex=8, arm_flex=172, arm_abd=8, clav_up=34, ankle_point=-28, wrist_pron=75, wrist_flex=-50), hands="flat", steps=600, balance=True, guide=lambda s, u: body(s), cost=lambda s, u: body(s) + both(lambda S, x: grounded_hand(s, S, 4)), stiff=STRAIGHT,
-                limits=dict(ankle_point=(-38, 50)), contacts=[([f"{S}_{p}"], "floor") for S in "LR" for p in ("palmface", *(f"{f}_pad" for f in F4), "heel", "ball")])  # fmt: skip
+    return dict(angles=dict(root_pitch=128, hip_flex=92, neck_flex=8, arm_flex=172, arm_abd=8, clav_up=34, ankle_point=-28, wrist_pron=75, wrist_flex=-50), hands="flat", steps=600, balance=True, starts=[dict(arm_rot=q, wrist_pron=p) for q in (-55, 0, 60) for p in (-70, 0, 70)], guide_steps=150,  guide=lambda s, u: body(s), cost=lambda s, u: body(s) + both(lambda S, x: grounded_hand(s, S, 4)), stiff=STRAIGHT,
+                limits=dict(ankle_point=(-38, 50), **{f"{f}_{k}": (-20, 8) for f in F4 for k in "123"}, **{f"{f}_spread": (-4, 4) for f in F4}), contacts=[([f"{S}_{p}"], "floor") for S in "LR" for p in ("palmface", *(f"{f}_pad" for f in F4), "heel", "ball")])  # fmt: skip
 
 
 def druta_utkatasana():

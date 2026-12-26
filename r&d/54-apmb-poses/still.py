@@ -527,6 +527,11 @@ def natural(a):
     return ((a[c] - 0.6 * a[b]) / 10).square().sum() * 0.03 + ((a[p] - a[q]) / 14).square().sum() * 0.02
 
 
+def give(p, q, least=0.0):
+    """how far two parts may press into each other in the solver, metres: calf and thigh squash flat in a closed knee (settle() does it)"""
+    return 0.02 if p[:2] == q[:2] and {p[2:], q[2:]} == {"thigh", "shin"} else least
+
+
 def rhythm(s):
     """The collarbone and the shoulder blade go up with the arm: above 30 degrees about one part of three; the collarbone,
     which carries both in this skeleton, shows some 38 degrees when the arm is right overhead."""
@@ -553,7 +558,7 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None, exact
         s, loss = State(sk, a, root), 0.0
         if exact:
             for _p, _q, d in sk.touch().overlap_depths(sk.whole_skin(a, root)):
-                d = torch.relu(d - 0.001)
+                d = torch.relu(d - give(_p, _q, 0.001))
                 n = max(1, len(d) / 40)  # many points share one overlap
                 loss = loss + (d.square().sum() * 2500 + d.sum() * 0.6) / n
         elif k % 10 == 0:
@@ -563,6 +568,7 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None, exact
         hard = 0.0 if cost else 1.0 if "guide" in pose else 0.15 + 0.85 * min(1, u / 0.4)  # at first parts may pass each other
         for _p, _q, i, j, ok in near:
             for d in inside(s.V, s.N, i, j, ok):
+                d = torch.relu(d - give(_p, _q))
                 loss = loss + (d.square().sum() * 2500 + d.sum() * 0.6) * hard
         low = torch.relu(-s.V[:, 1] - pose.get("sink", 0.002))
         loss = loss + low.square().sum() * 2500 * hard + low.sum() * 0.5 * hard
@@ -677,7 +683,21 @@ def run(sk, name, pose, out):
         root = torch.tensor([0.0, -float(V[:, 1].min()), 0.0])
     n = pose.get("steps", 500)
     if "guide" in pose:  # first the limbs to their places, without touching
-        a, root = solve(sk, pose, a, root, pose.get("guide_steps", 300), 2.0, hand_lr=0.5, cost=pose["guide"])
+        best = None
+        for start in pose.get("starts", [{}]):  # an arm or a leg can turn the wrong way round and stay there: try several, keep the best
+            b = a.clone()
+            for n_, v in start.items():
+                for q in ([n_] if n_ in AT else [f"L_{n_}", f"R_{n_}"]):
+                    b[AT[q]] = v
+            b, r_ = solve(sk, dict(pose, a0=b), torch.minimum(torch.maximum(b, lo), hi), root, pose.get("guide_steps", 300), 2.0, hand_lr=0.5, cost=pose["guide"])
+            c = float(pose["guide"](State(sk, b, r_), 1.0))
+            print("start", start, "->", round(c, 1), flush=True)
+            if best is None or c < best[0]:
+                best = c, b, r_, start
+        _, a, root, start = best
+        for n_, v in start.items():
+            for q in ([n_] if n_ in AT else [f"L_{n_}", f"R_{n_}"]):
+                pose["a0"][AT[q]] = v
     for turn, (st, lr) in enumerate(((n, 1.4), (n // 2, 0.6), (n // 3, 0.3))):
         a, root = solve(sk, pose, a, root, st, lr, log=0, exact=turn == 2)
         X, N, R, t, G, P = sk.bake(a, root)

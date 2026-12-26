@@ -38,11 +38,11 @@ def test_no_finger_inside_another(pose):
 
 
 def test_tadasana_palms_up():
-    """The palms must face up (sentence 4); the first alternating solution had turned them down."""
+    """The palms must face up (sentence 4); a solution with every finger in order had them turned."""
     P = joints("tadasana")
     for s, x in (("left", 1), ("right", -1)):
         f, side = P[f"{s}_hand_middle_1"] - P[f"{s}_hand"], P[f"{s}_hand_index_1"] - P[f"{s}_hand_pinky_1"]
-        n = np.cross(side, f) * x  # out of the palm
+        n = np.cross(f, side) * x  # out of the palm (at rest: fingers -y, index side +z, left palm to -x)
         assert n[1] / np.linalg.norm(n) > 0.8, (s, n / np.linalg.norm(n))
 
 
