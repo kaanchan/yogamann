@@ -142,7 +142,7 @@ def dhanurasana():
         L = body(s)
         for S, x in (("L", 1.0), ("R", -1.0)):
             f, p = s.g(f"{S}_knee"), s.j(f"{S}_foot") + (s.j(f"{S}_knee") - s.j(f"{S}_foot")) * 0.15
-            r, t = f[:, 0] * x * 0.60 - f[:, 2] * 0.80, f[:, 0] * x * 0.80 + f[:, 2] * 0.60  # from behind and outside
+            r, t = f[:, 0] * x * 0.45 - f[:, 2] * 0.89, f[:, 0] * x * 0.89 + f[:, 2] * 0.45  # from behind and outside
             L = L + s.at(s.c(f"{S}_palmface"), p + r * 0.065, w=12) + s.along(s.n(f"{S}_palmface"), -r, w=15) + s.along(hand(s, S), t, w=15) + s.at(s.c(f"{S}_thumb_pad"), p - f[:, 0] * x * 0.06, w=10)
         return L
 
@@ -155,7 +155,7 @@ def dhanurasana():
         return L + even(s)
 
     def cost(s, u):
-        return body(s) + both(lambda S, x: s.grasp(S, f"{S}_ankle", low=0.065, w=1.5, palm=(0.60, -0.80), pads=(0.35, 1.0), thumb=(-1.0, 0.0)))  # 3; KA: the thumb round the inside of the ankle, the fingers round the outside
+        return body(s) + both(lambda S, x: s.grasp(S, f"{S}_ankle", low=0.065, w=2.5, palm=(0.45, -0.89), pads=(0.75, 0.66), thumb=(-1.0, 0.0)) + sum((torch.relu(35 - s.ang(f"{S}_{f}_1")) ** 2 + torch.relu(35 - s.ang(f"{S}_{f}_2")) ** 2) * 3e-3 for f in F4))  # 3; KA: the thumb round the inside of the ankle, the fingers round the outside
 
     return dict(angles=dict(root_pitch=84, spine_flex=-58, neck_flex=-56, hip_flex=-34, hip_abd=10, knee_flex=84, ankle_point=32, arm_flex=-66, arm_abd=14, clav_fwd=-16), hands="grip", steps=700, stiff=dict(ankle_point=3),
                 starts=[dict(arm_rot=q, wrist_pron=p) for q in (-55, 0, 60) for p in (-70, 0, 70)], guide_steps=200, limits=dict(arm_flex=(-80, 180), clav_fwd=(-25, 25), elbow_flex=(0, 25)), sink=0.012, balance=True, cost=cost, guide=guide,  # the legs pull the arms back: past the active 50 degrees
@@ -261,7 +261,7 @@ def paschimottanasana():
 
 def trikonasana():
     def body(s):
-        L = flat_foot(s, "L", 0.50, 0.0, yaw=8, w=4) + flat_foot(s, "R", -0.50, 0.0, yaw=-86, w=4)  # 1 feet wide apart, 2 the right foot turned to the right
+        L = flat_foot(s, "L", 0.54, 0.0, yaw=8, w=4) + flat_foot(s, "R", -0.54, 0.0, yaw=-86, w=4)  # 1 feet wide apart, 2 the right foot turned to the right
         L = L + s.along(s.j("neck") - s.j("hips"), [-1.0, 0.12, 0.0], w=5) + s.at(s.j("hips"), [0.12, None, None], w=3, tol=0.03) + s.along(s.g("spine_3")[:, 2], [0, 0.05, 1.0], w=15) + s.along(s.g("hips")[:, 2], [0, 0, 1.0], w=20)  # 4 to the right, never forward
         L = L + straight(s, "L_knee_flex", *ELBOWS) + torch.relu((s.ang("R_knee_flex") - 18).abs() - 4) ** 2 * 25e-2 + s.ang("spine_flex") ** 2 * 1e-2  # 5
         L = L + (s.j("R_knee")[2] - s.j("R_foot")[2]).square() * 12000 + s.along(s.n("R_kneecap") * torch.tensor([1.0, 0, 1.0]), [-1.0, 0, 0], w=8)  # 2, 5: the knee bends the way the foot points
@@ -273,7 +273,7 @@ def trikonasana():
         return body(s) + s.at(s.c("R_middle_pad"), s.c("R_instep") + torch.tensor([0, 0.01, 0.0]), w=3) + limb(s, "R_arm", "R_hand", [0, -1.0, 0], w=2)
 
     def cost(s, u):
-        return body(s) + sum(s.touch(f"R_{f}_pad", ["R_foot"], w=4.0, share=0.7) for f in F4) + s.at(s.c("R_middle_pad"), s.c("R_instep"), w=1.0, tol=0.03)  # 6 the right hand on the right foot
+        return body(s) + sum(s.touch(f"R_{f}_pad", ["R_foot"], w=8.0, share=0.7) for f in F4) + s.at(s.c("R_middle_pad"), s.c("R_instep"), w=1.0, tol=0.03)  # 6 the right hand on the right foot
 
     return dict(angles=dict(root_roll=40, spine_side=-36, neck_twist=50, L_hip_abd=-14, L_ankle_inv=-26, R_ankle_point=25, R_hip_abd=86, R_arm_rot=-30, R_hip_rot=80, R_knee_flex=14, arm_abd=90, wrist_pron=0), hands="straight", steps=700, balance=True, cost=cost, guide=guide,
                 start_x=0.12, guide_balance=False,  # one foot off the floor would make the other the only support and pull the body there
