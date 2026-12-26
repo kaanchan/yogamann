@@ -106,8 +106,8 @@ function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||
 const YAW0=-Math.PI/2+.30,PIT0=.14;let yaw=YAW0,pit=PIT0,turnBack=false;
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
 /* fixed frame: the corners of the space used by the whole practice always fit the picture */
-/* on narrow screens the frame follows slowly, so that the figure stays large */
-let BOX=D.box;function room(){const a=S.w/S.h;if(a>1.05&&!q.has("bare")||q.has("video")){BOX=D.box;return}const n=D.near.length,x=(t%DUR)/DUR*n,i=Math.floor(x)%n,j=(i+1)%n,u=x-Math.floor(x),v=D.near[i].map((c,k)=>c*(1-u)+D.near[j][k]*u);BOX=[[D.box[0][0],0,v[1]],[D.box[1][0],v[0],v[2]]]}
+/* the picture itself never moves or zooms (KA, 26 Dec 2026); only single stills are framed closely */
+let BOX=D.box;function room(){if(!q.has("bare")||q.has("video")){BOX=D.box;return}const n=D.near.length,x=(t%DUR)/DUR*n,i=Math.floor(x)%n,j=(i+1)%n,u=x-Math.floor(x),v=D.near[i].map((c,k)=>c*(1-u)+D.near[j][k]*u);BOX=[[D.box[0][0],0,v[1]],[D.box[1][0],v[0],v[2]]]}
 function camera(){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),f=[sy*cp,sp,cy*cp],r=[cy,0,-sy],u=[-sy*sp,cp,-cy*sp],asp=S.w/S.h,mid=[0,(BOX[0][1]+BOX[1][1])/2,(BOX[0][2]+BOX[1][2])/2],dist=5.2;
  let x0=9,x1=-9,y0=9,y1=-9;for(let i=0;i<8;i++){const p=[BOX[i&1][0],BOX[i>>1&1][1],BOX[i>>2&1][2]].map((v,k)=>v-mid[k]),k=dist/(dist-(p[0]*f[0]+p[1]*f[1]+p[2]*f[2])),x=(p[0]*r[0]+p[1]*r[1]+p[2]*r[2])*k,y=(p[0]*u[0]+p[1]*u[1]+p[2]*u[2])*k;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
  const headroom=q.has("bare")?.03:.17,h=Math.max((y1-y0)*(1+headroom),(x1-x0)*1.02/asp)/2,cx=(x0+x1)/2,cyy=(y0+y1)/2+h*headroom*.4,w=h*asp,n=1,fr=12,k=n/dist;
