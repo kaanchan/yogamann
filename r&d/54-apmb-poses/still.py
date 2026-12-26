@@ -488,11 +488,11 @@ def inside(V, N, i, j, ok, deepest=0.05):
     return res
 
 
-def margin(V, com):
+def margin(V, com, near=0.01):
     """metres from the centre of gravity to the edge of the area on the floor (+ inside), nearest edge point, middle of the area"""
     from scipy.spatial import ConvexHull
 
-    q = V[V[:, 1] < V[:, 1].min() + 0.01][:, [0, 2]].astype(float)
+    q = V[V[:, 1] < V[:, 1].min() + near][:, [0, 2]].astype(float)
     p = com[[0, 2]].astype(float)
     if len(q) < 4:
         return -float(np.linalg.norm(q.mean(0) - p)), q.mean(0), q.mean(0)
@@ -505,9 +505,9 @@ def margin(V, com):
     return float(d.min()) * (1 if ((n * (h - p)).sum(1) >= 0).all() else -1), c[d.argmin()], h.mean(0)
 
 
-def within(V, com, want=0.018):
+def within(V, com, want=0.018):  # near = 4 cm: a foot that is not quite down yet still counts, or the body would be pulled over the other one
     """where the centre of gravity should go: at least 18 mm inside the edge, if the support is that wide"""
-    d, q, mid = margin(V, com)
+    d, q, mid = margin(V, com, 0.04)
     if d >= want:
         return torch.tensor(com[[0, 2]])
     w = mid - q
@@ -572,7 +572,7 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None, exact
                 loss = loss + (d.square().sum() * 2500 + d.sum() * 0.6) * hard
         low = torch.relu(-s.V[:, 1] - pose.get("sink", 0.002))
         loss = loss + low.square().sum() * 2500 * hard + low.sum() * 0.5 * hard
-        if pose.get("balance") and u > 0.25:
+        if pose.get("balance") and u > 0.25 and (not cost or pose.get("guide_balance", True)):
             com = sk.weight(s.G, s.P)
             if k % 20 == 0 or pull is None:
                 pull = within(s.V.detach().numpy(), com.detach().numpy())
@@ -619,6 +619,8 @@ def settle(sk, pose, X, N):
         D /= np.maximum(n, 1)[:, None]
         for _ in range(3):  # no sharp edge round the pressed place
             D = np.where(n[:, None] > 0, D, A @ D)
+        for _ in range(12):  # calf and thigh give way evenly, without lumps
+            D = np.where(fold[:, None], A @ D, D)
         sofar += D
         size = np.linalg.norm(sofar, axis=1, keepdims=True)
         sofar *= np.minimum(1, np.where(fold[:, None], 0.02, 0.012) / np.maximum(size, 1e-9))
@@ -680,7 +682,7 @@ def run(sk, name, pose, out):
     root = torch.zeros(3)
     with torch.no_grad():
         _, _, V, _ = sk.pose(a, root)
-        root = torch.tensor([0.0, -float(V[:, 1].min()), 0.0])
+        root = torch.tensor([pose.get("start_x", 0.0), -float(V[:, 1].min()), 0.0])
     n = pose.get("steps", 500)
     if "guide" in pose:  # first the limbs to their places, without touching
         best = None
