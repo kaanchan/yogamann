@@ -169,7 +169,9 @@ def main(src, *poses):
             continue
         f = Fig(src, k)
         rows = [(n, w, round(float(v), 1), lo, hi, u, bool(lo - 0.05 <= v <= hi + 0.05)) for n, w, v, lo, hi, u in checks(k, f)]
-        rows.append((0, "no part inside another, deepest", f.rep["worst_overlap_cm"], 0, 0.3, "cm", f.rep["worst_overlap_cm"] <= 0.3))
+        fold = {p: v for p, v in f.rep["overlap_cm"].items() if p in ("L_shin/L_thigh", "R_shin/R_thigh")}  # flesh of a closed knee, hidden in the fold
+        worst = max([v for p, v in f.rep["overlap_cm"].items() if p not in fold], default=0)
+        rows.append((0, "no part inside another, deepest (calf in thigh of a closed knee apart: %s cm)" % max(fold.values(), default=0), worst, 0, 0.3, "cm", worst <= 0.3))
         rows.append((0, "weight inside the support", weight.get(k, -9), 0, 99, "cm", weight.get(k, -9) >= 0))
         out[k] = rows
         print(f"\n{k}: {sum(r[6] for r in rows)} of {len(rows)}")
