@@ -44,7 +44,11 @@ with sync_playwright() as p:
             k = keys[2]
             g.evaluate("k=>{location.hash=k}", k)
             ready(k)
-            g.evaluate("Object.values(document.querySelectorAll('button')).length")
+            for pitch in (125, -140):  # over the top and from below, all the way round
+                g.evaluate("([k,p])=>feedbackView.set({pose:k,yaw:30,pitch:p,zoom:1})", [k, pitch])
+                g.wait_for_timeout(200)
+                ready(k)
+                assert abs((g.evaluate("feedbackView.get().pitch") - pitch + 180) % 360 - 180) < 0.1, "the view does not turn all the way round"
             g.evaluate("feedbackView.set({pose:cur.key,yaw:77,pitch:21,zoom:1.6,pan:[0.02,-0.05,0.01]})")
             g.wait_for_timeout(300)
             ready(k)

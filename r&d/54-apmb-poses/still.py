@@ -54,6 +54,7 @@ class Skin:
     def __init__(self):
         import figure
         from refine import Softener, toes
+        from shoulder import Shoulder
 
         b = self.b = Body(n_skin=10, fingers=True)
         r = self.r = b.rig
@@ -72,6 +73,9 @@ class Skin:
         self.off = ((f["V"][: self.n0] - self.rest[self.pick]) * N[self.pick]).sum(1)  # how far clothes and hair stand out
         self.knot = f["V"][self.n0:] - r.J0[r.idx["head"]].double().numpy()
         self.soft, self.toes = Softener(r), toes()
+        for S in ("left", "right"):  # the shoulder has its own way (shoulder.py)
+            self.soft.rounder.blend.pop(r.idx[f"{S}_arm"], None)
+        self.whole = Shoulder(self.rest, self._tri(), r.J0.double().numpy(), r.names)
         self.J0, self.Z = r.J0.to(T), r.Z.to(T)
         self._plan()
         self._parts()
@@ -298,6 +302,25 @@ class Skin:
         N = torch.einsum("nij,nj->ni", R, self.Vn)
         return G, P, V, N / N.norm(dim=1, keepdim=True).clamp(min=1e-6)
 
+    def touch(self):
+        """the exact test of what lies inside what (hub r&d/1575: touch.py, closed parts and winding numbers)"""
+        if not hasattr(self, "_tt"):
+            from touch import TouchTest
+
+            X = self.fig["V"][: self.n0]
+            first, inv = np.unique(np.round(X, 7), axis=0, return_index=True, return_inverse=True)[1:]
+            F = self.F[(self.F < self.n0).all(1)]
+            F = first[inv.ravel()][F[self.outer[F].all(1)]]
+            self._tt = TouchTest(F, self.part.astype(str), self.pairs, self.full_sets)
+            self.Wp = torch.tensor(self.Wall[self.pick], dtype=T)
+        return self._tt
+
+    def whole_skin(self, a, root):
+        """all points of the skin, as the solver sees them (with a gradient)"""
+        G, P = self.fk(a, root)
+        R = torch.einsum("nk,kij->nij", self.Wp, G)
+        return torch.einsum("nij,nj->ni", R, torch.tensor(self.X0, dtype=T)) + self.Wp @ (P - torch.einsum("kij,kj->ki", G, self.J0))
+
     # ---- the finished skin -------------------------------------------------------------
     def bake(self, a, root):
         """-> dressed points and normals of all n0 points, and the blend that carries them (for the way back)"""
@@ -308,7 +331,7 @@ class Skin:
         R = np.einsum("nk,kij->nij", self.Wall, G)
         t = self.Wall @ (P - np.einsum("kij,kj->ki", G, J))
         V = np.einsum("nij,nj->ni", R, self.rest) + t
-        V = self.soft.rounder(self.rest, V, J, P)
+        V = self.whole(self.soft.rounder(self.rest, V, J, P), R)
         V = self.soft(self.rest, V, self.toes)
         N = normals(V, self._tri())
         X = V[self.pick] + N[self.pick] * self.off[:, None]
@@ -504,7 +527,18 @@ def natural(a):
     return ((a[c] - 0.6 * a[b]) / 10).square().sum() * 0.03 + ((a[p] - a[q]) / 14).square().sum() * 0.02
 
 
-def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None):
+def rhythm(s):
+    """The collarbone and the shoulder blade go up with the arm: above 30 degrees about one part of three; the collarbone,
+    which carries both in this skeleton, shows some 38 degrees when the arm is right overhead."""
+    L = 0
+    for S, side, _ in SIDES:
+        d = s.j(f"{S}_elbow") - s.j(f"{S}_arm")
+        up = torch.rad2deg(torch.acos((-(d @ s.g("spine_3")[:, 1]) / d.norm()).clamp(-0.9999, 0.9999)))
+        L = L + ((s.ang(f"{S}_clav_up") - torch.relu(up - 30) * 0.27) / 5).square() * 0.5
+    return L
+
+
+def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None, exact=False):
     lo, hi = pose["lo"], pose["hi"]
     a0, sc = pose["a0"], pose["scale"]
     a, root = a.clone().requires_grad_(), root.clone().requires_grad_()
@@ -516,11 +550,16 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None):
             for g in opt.param_groups:
                 g["lr"] *= 0.35
         opt.zero_grad()
-        s = State(sk, a, root)
-        if k % 10 == 0:
+        s, loss = State(sk, a, root), 0.0
+        if exact:
+            for _p, _q, d in sk.touch().overlap_depths(sk.whole_skin(a, root)):
+                d = torch.relu(d - 0.001)
+                n = max(1, len(d) / 40)  # many points share one overlap
+                loss = loss + (d.square().sum() * 2500 + d.sum() * 0.6) / n
+        elif k % 10 == 0:
             near = [q for q in reach(sk, s.V.detach()) if not pose.get("apart") or not (q[0][:2] == "L_" and q[1][:2] == "R_" and {q[0][2:], q[1][2:]} <= HANDPARTS)]
         u = k / steps
-        loss = ((a - a0) * sc).square().sum() * 0.02 + natural(a) + (cost or pose["cost"])(s, u)
+        loss = loss + ((a - a0) * sc).square().sum() * 0.02 + natural(a) + rhythm(s) + (cost or pose["cost"])(s, u)
         hard = 0.0 if cost else 1.0 if "guide" in pose else 0.15 + 0.85 * min(1, u / 0.4)  # at first parts may pass each other
         for _p, _q, i, j, ok in near:
             for d in inside(s.V, s.N, i, j, ok):
@@ -548,7 +587,6 @@ def settle(sk, pose, X, N):
 
     from figure import normals
 
-    V = torch.tensor(X, dtype=T)
     F = sk.F[(sk.F < sk.n0).all(1)]
     e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
     A = coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(sk.n0,) * 2).tocsr()
@@ -558,57 +596,36 @@ def settle(sk, pose, X, N):
     sk.pressed = {}
     sofar = np.zeros_like(X)
     fold = np.array([p[2:] in ("thigh", "shin") for p in sk.part])  # a closed knee squeezes calf and thigh flat
-    for turn in range(6):
-        N = normals(V.numpy().astype(float), F)
-        Nt = torch.tensor(N, dtype=T)
+    V, tt = X.copy(), sk.touch()
+    for turn in range(10):
         D, n = np.zeros_like(X), np.zeros(sk.n0)
-        for p, q, i, j in full_pairs(sk, V):
-            di, dj = inside(V, Nt, i, j, real(V, sk._ft, p, q, i, j))
-            for x, d, y in ((i, di, j), (j, dj, i)):
-                if float(d.max()) <= 0:
-                    continue
-                if turn == 0:
-                    sk.pressed[f"{p}/{q}"] = max(sk.pressed.get(f"{p}/{q}", 0), round(float(d.max()) * 1000, 1))
-                xi = x.numpy()
-                share = firm[xi] / (firm[xi] + firm[y[0]])
-                k = torch.cdist(V[x], V[y]).argmin(1)
-                D[xi] += Nt[y][k].numpy() * (d.numpy() * share)[:, None]
-                n[xi] += d.numpy() > 0
+        for p, q, s, tri, w, d in tt._hits(tt._pose(V)):
+            if turn == 0:
+                sk.pressed[f"{p}/{q}"] = max(sk.pressed.get(f"{p}/{q}", 0), round(float(d.max()) * 1000, 1))
+            out = np.einsum("nkj,nk->nj", V[tri], w) - V[s].mean(1)
+            fa, fb = firm[s[:, 0]], firm[tri[:, 0]]
+            for idx, v in ((s, out * (fa / (fa + fb))[:, None]), (tri, -out * (fb / (fa + fb))[:, None])):
+                for k in range(3):
+                    np.add.at(D, idx[:, k], v)
+                    np.add.at(n, idx[:, k], 1)
+        if not n.any():
+            break
         D /= np.maximum(n, 1)[:, None]
         for _ in range(3):  # no sharp edge round the pressed place
             D = np.where(n[:, None] > 0, D, A @ D)
         sofar += D
         size = np.linalg.norm(sofar, axis=1, keepdims=True)
         sofar *= np.minimum(1, np.where(fold[:, None], 0.02, 0.012) / np.maximum(size, 1e-9))
-        V = torch.tensor(X + sofar, dtype=T)
-    V = V.numpy().astype(float)
+        V = X + sofar
     y = V[:, 1]
     V[:, 1] = np.where(y < -0.006, 0.0, np.where(y < 0.006, (y + 0.006) ** 2 / 0.024, y))
     return V, normals(V, F)
 
 
-def full_pairs(sk, V):
-    if not hasattr(sk, "_fp"):
-        sk._fp = {p: np.flatnonzero((sk.part == p) & sk.outer) for p in np.unique(sk.part)}
-        sk._ft = {p: torch.tensor(v) for p, v in sk._fp.items()}
-    lo = {p: V[i].min(0).values for p, i in sk._fp.items()}
-    hi = {p: V[i].max(0).values for p, i in sk._fp.items()}
-    for (p, q), ok in sk.pairs.items():
-        if bool(((lo[p] < hi[q]) & (lo[q] < hi[p])).all()):
-            i, j = sk._fp[p], sk._fp[q]
-            i, j = torch.tensor(i[ok[i]]), torch.tensor(j[ok[j]])
-            if len(i) and len(j):
-                yield p, q, i, j
-
-
 def report(sk, pose, a, X, N, P, G):
     """What is left on the finished skin, in cm: overlap per pair of parts, floor, gaps of the wanted contacts, limits, balance."""
-    V, Nt = torch.tensor(X, dtype=T), torch.tensor(N, dtype=T)
-    ov = {}
-    for p, q, i, j in full_pairs(sk, V):
-        d = max(float(x.max()) for x in inside(V, Nt, i, j, real(V, sk._ft, p, q, i, j))) * 100
-        if d > 0.05:
-            ov[f"{p}/{q}"] = round(d, 2)
+    V = torch.tensor(X, dtype=T)
+    ov = {f"{o.p}/{o.q}": round(o.mm / 10, 2) for o in sk.touch().overlaps(X, 0.5)}
     com = sk.weight(torch.tensor(G, dtype=T), torch.tensor(P, dtype=T)).numpy()
     gaps = {}
     for names, parts in pose.get("contacts", []):
@@ -661,8 +678,8 @@ def run(sk, name, pose, out):
     n = pose.get("steps", 500)
     if "guide" in pose:  # first the limbs to their places, without touching
         a, root = solve(sk, pose, a, root, pose.get("guide_steps", 300), 2.0, hand_lr=0.5, cost=pose["guide"])
-    for turn, (st, lr) in enumerate(((n, 1.4), (n // 2, 0.6), (n // 2, 0.3))):
-        a, root = solve(sk, pose, a, root, st, lr, log=0)
+    for turn, (st, lr) in enumerate(((n, 1.4), (n // 2, 0.6), (n // 3, 0.3))):
+        a, root = solve(sk, pose, a, root, st, lr, log=0, exact=turn == 2)
         X, N, R, t, G, P = sk.bake(a, root)
         if turn < 2:
             sk.set_rest(*sk.back(X, N, R, t))
@@ -685,6 +702,8 @@ LIM = {n: (float(LO[i]), float(HI[i])) for n, i in INDEX.items()}
 for _n in list(LIM):
     LIM[_n] = MAN.get(_n.split("_", 1)[1] if _n[:2] in ("L_", "R_") else _n, LIM[_n])
 LIM.update(HAND)
+for _s in "LR":
+    LIM[f"{_s}_clav_up"] = (-10, 42)
 
 if __name__ == "__main__":
     import asanas

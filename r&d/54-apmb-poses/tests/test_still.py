@@ -44,3 +44,10 @@ def test_tadasana_palms_up():
         f, side = P[f"{s}_hand_middle_1"] - P[f"{s}_hand"], P[f"{s}_hand_index_1"] - P[f"{s}_hand_pinky_1"]
         n = np.cross(side, f) * x  # out of the palm
         assert n[1] / np.linalg.norm(n) > 0.8, (s, n / np.linalg.norm(n))
+
+
+@pytest.mark.parametrize("pose", ["tadasana", "sirsasana"])
+def test_laced_hands_stay_on_their_side(pose):
+    """26 Dec: a solution with every finger in order had the forearms crossed."""
+    P = joints(pose)
+    assert P["left_hand"][0] > 0.04 and P["right_hand"][0] < -0.04
