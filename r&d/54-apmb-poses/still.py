@@ -1,6 +1,7 @@
 """One pose of the book as an exact still: named angles, all ten fingers and the dressed skin solved together.
 
     still.py NAME ...        solves poses of asanas.py -> still/NAME.npz (dressed points) and still/NAME.json (measures)
+    still.py NAME_book ...   the same with the book's picture as a further goal (hub r&d/1595: likeness.py goal -> goal.json, private)
 
 The solver sees the skin itself, part against part (palm, every finger, foot, thigh, trunk ...), so a hand can close round
 an ankle and a sole can rest on a thigh without sinking in. After each round the finished skin (softened joints, clothes)
@@ -543,6 +544,38 @@ def rhythm(s):
     return L
 
 
+def blades(s):
+    """The shoulder blade also slides forward and back with the arm: about 18 degrees when the arm points straight ahead or
+    behind, none when it hangs or points to the side. Without this the collarbone ran to its stop (25 degrees) in six poses."""
+    L = 0
+    for S, side, _ in SIDES:
+        d = s.j(f"{S}_elbow") - s.j(f"{S}_arm")
+        L = L + ((s.ang(f"{S}_clav_fwd") - 18 * (d @ s.g("spine_3")[:, 2]) / d.norm()) / 5).square() * 0.5
+    return L
+
+
+TOL = 4.0  # degrees: no better than the marks on the picture
+
+
+def picture(s, goal, w=3.0):
+    """The limbs run in the same directions as in the book's picture, seen from the same place, and the head is turned the same way."""
+    A, L = torch.tensor(goal["axes"], dtype=T), 0
+    at = {"s": "arm", "e": "elbow", "w": "hand", "h": "leg", "k": "knee", "a": "foot"}
+    spot = lambda S, x: s.c(f"{S}_toes") if x == "t" else s.c(f"{S}_middle_tip") if x == "f" else s.j(f"{S}_{at[x]}")  # noqa: E731
+    for S, x, y, u, v, seen in goal["limbs"]:
+        d = spot(S, y) - spot(S, x)
+        q = A[:2] @ d / d.norm().detach()  # a limb that points at the eye says little
+        off = torch.rad2deg(torch.atan2(q[0] * v - q[1] * u, q[0] * u + q[1] * v)).abs()
+        L = L + (torch.relu(off - TOL) / 10).square().clamp(max=1e3) * q.norm().detach().clamp(max=1) * w * (0.4 if y in "tf" else 1.0)
+        if seen is not None:  # as short in the picture as drawn; the drawn body is not quite ours, so 10 % are free
+            L = L + (torch.relu((q.norm() - seen).abs() - 0.10) / 0.15).square() * w * 0.7
+    if goal["head"]:
+        G, H = s.G[s.sk.r.idx["head"]], torch.tensor(goal["head"], dtype=T)
+        off = torch.rad2deg(torch.acos((((G * H).sum() - 1) / 2).clamp(-0.9999, 0.9999)))
+        L = L + (torch.relu(off - TOL) / 10).square() * w
+    return L
+
+
 def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None, exact=False):
     lo, hi = pose["lo"], pose["hi"]
     a0, sc = pose["a0"], pose["scale"]
@@ -565,6 +598,8 @@ def solve(sk, pose, a, root, steps, lr=1.2, log=0, hand_lr=1.0, cost=None, exact
             near = [q for q in reach(sk, s.V.detach()) if not pose.get("apart") or not (q[0][:2] == "L_" and q[1][:2] == "R_" and {q[0][2:], q[1][2:]} <= HANDPARTS)]
         u = k / steps
         loss = loss + ((a - a0) * sc).square().sum() * 0.02 + natural(a) + rhythm(s) + (cost or pose["cost"])(s, u)
+        if pose.get("goal"):
+            loss = loss + blades(s) + picture(s, pose["goal"])
         hard = 0.0 if cost else 1.0 if "guide" in pose else 0.15 + 0.85 * min(1, u / 0.4)  # at first parts may pass each other
         for _p, _q, i, j, ok in near:
             for d in inside(s.V, s.N, i, j, ok):
@@ -653,6 +688,8 @@ def report(sk, pose, a, X, N, P, G):
 def run(sk, name, pose, out):
     if name.endswith("_free"):  # as the text and the picture ask, without any correction of the weight
         pose = dict(pose, balance=False, free=True)
+    if name.endswith("_book"):
+        pose = dict(pose, goal=json.loads(Path("goal.json").read_text())[name.removesuffix("_book")])
     t0 = time.time()
     a0 = torch.zeros(len(ALL))
     a0[: len(NAMES)] = names_to_vec(pose["angles"])
@@ -692,7 +729,7 @@ def run(sk, name, pose, out):
                 for q in ([n_] if n_ in AT else [f"L_{n_}", f"R_{n_}"]):
                     b[AT[q]] = v
             b, r_ = solve(sk, dict(pose, a0=b), torch.minimum(torch.maximum(b, lo), hi), root, pose.get("guide_steps", 300), 2.0, hand_lr=0.5, cost=pose["guide"])
-            c = float(pose["guide"](State(sk, b, r_), 1.0))
+            c = float(pose["guide"](State(sk, b, r_), 1.0) + (picture(State(sk, b, r_), pose["goal"]) if pose.get("goal") else 0))
             print("start", start, "->", round(c, 1), flush=True)
             if best is None or c < best[0]:
                 best = c, b, r_, start
@@ -737,5 +774,5 @@ if __name__ == "__main__":
     np.savez_compressed(out / "_mesh.npz", F=f["F"], M=f["M"], V=f["V"], eyes=f["eyes"], names=np.array(skin.r.names), J0=skin.J0.numpy())
     np.savez_compressed(out / "_sets.npz", part=skin.part.astype(str), outer=skin.outer, **{f"set_{k}": v for k, v in skin.full_sets.items()})
     for nm in sys.argv[1:] or asanas.POSES:
-        asanas.FREE = nm.endswith("_free")
-        run(skin, nm, asanas.POSES[nm.removesuffix("_free")](), out)
+        asanas.FREE, asanas.BOOK = nm.endswith("_free"), nm.endswith("_book")
+        run(skin, nm, asanas.POSES[nm.removesuffix("_free").removesuffix("_book")](), out)
